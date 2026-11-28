@@ -1,24 +1,22 @@
 package com.campushub;
 
+import com.campushub.presentation.navigation.AppContext;
+import com.campushub.presentation.navigation.SceneManager;
+import com.campushub.presentation.util.AppIcons;
+import com.campushub.presentation.util.Theme;
 import javafx.application.Application;
-import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
+/** CampusHub entry point (GUI phase: simulated data only). Run with {@code .\mvnw.cmd javafx:run}. */
 public class Main extends Application {
 
     @Override
     public void start(Stage stage) {
-
-        Label label = new Label("Welcome to CampusHub!");
-
-        StackPane root = new StackPane(label);
-
-        Scene scene = new Scene(root, 600, 400);
-
-        stage.setTitle("CampusHub");
-        stage.setScene(scene);
+        Theme.loadFonts();
+        AppContext ctx = new AppContext();
+        stage.getIcons().addAll(AppIcons.windowIcons());
+        SceneManager scenes = new SceneManager(stage, ctx);
+        scenes.showLogin();
         stage.show();
     }
 

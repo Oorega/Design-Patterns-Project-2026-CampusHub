@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<HBox styleClass="login-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
+    <VBox styleClass="login-brand-panel" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" prefWidth="560" maxWidth="640">
+        <HBox alignment="CENTER_LEFT" spacing="14">
+            <StackPane fx:id="brandMark"/>
+            <Label text="CampusHub" styleClass="login-brand-title"/>
+        </HBox>
+        <Label text="Campus facilities &amp; equipment reservations, in one place." styleClass="login-brand-text"/>
+        <Region prefHeight="14"/>
+        <Label text="✓  Find and book rooms, labs and equipment" styleClass="login-brand-point"/>
+        <Label text="✓  Approvals, waitlists and check-in handled for you" styleClass="login-brand-point"/>
+        <Label text="✓  Calendars and utilization at a glance" styleClass="login-brand-point"/>
+    </VBox>
+
+    <VBox styleClass="login-form-panel" alignment="CENTER" HBox.hgrow="ALWAYS" prefWidth="620">
+        <VBox spacing="16" maxWidth="400" alignment="CENTER_LEFT">
+            <Label text="Welcome back" styleClass="login-title"/>
+            <Label text="Sign in with your university email or ID." styleClass="page-subtitle"/>
+
+            <Label fx:id="errorLabel" styleClass="login-error" visible="false" managed="false" maxWidth="Infinity"/>
+
+            <VBox spacing="6">
+                <Label text="Email or university ID" styleClass="field-label"/>
+                <TextField fx:id="idField" promptText="e.g. nour.hassan@campushub.edu"/>
+                <Label fx:id="idError" styleClass="field-error" visible="false" managed="false"/>
+            </VBox>
+
+            <VBox spacing="6">
+                <Label text="Password" styleClass="field-label"/>
+                <PasswordField fx:id="passwordField" promptText="Enter your password"/>
+                <Label fx:id="passwordError" styleClass="field-error" visible="false" managed="false"/>
+            </VBox>
+
+            <HBox alignment="CENTER_LEFT">
+                <CheckBox fx:id="rememberCheck" text="Remember me"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="forgotLabel" text="Forgot password?" styleClass="link-text"/>
+            </HBox>
+
+            <VBox spacing="6">
+                <Label text="Demo role (simulated sign-in)" styleClass="field-label"/>
+                <ComboBox fx:id="roleCombo" maxWidth="Infinity"/>
+            </VBox>
+
+            <Button fx:id="loginButton" text="Log in" styleClass="button-primary, login-button" maxWidth="Infinity"
+                    defaultButton="true"/>
+            <Label text="Demo mode: any non-empty credentials work. No real authentication is performed."
+                   styleClass="field-hint" wrapText="true"/>
+        </VBox>
+    </VBox>
+</HBox>
