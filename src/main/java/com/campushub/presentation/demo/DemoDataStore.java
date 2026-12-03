@@ -435,51 +435,7 @@ public final class DemoDataStore {
     }
 
     private void seedReservations() {
-        // Bahgat Saber (Student) – the default demo user
-        res("RES-1001", "u-student", "R-101", 1, 10, 12, "Group study – Data Structures", 5, ReservationStatus.CONFIRMED);
-        res("RES-1002", "u-student", "R-201", 3, 13, 16, "Titration experiment for Chem 201", 8, ReservationStatus.PENDING);
-        res("RES-1003", "u-student", "R-301", 6, 15, 16, "Capstone project sync", 6, ReservationStatus.APPROVED);
-        res("RES-1004", "u-student", "R-103", 0, 14, 16, "Presentation rehearsal", 6, ReservationStatus.CONFIRMED);
-        res("RES-1005", "u-student", "R-102", 0, 9, 10, "Quiz preparation", 4, ReservationStatus.CONFIRMED);
-        res("RES-1006", "u-student", "R-102", -3, 9, 11, "Study session", 4, ReservationStatus.COMPLETED);
-        res("RES-1007", "u-student", "R-501", -7, 11, 12, "Club event rehearsal", 1, ReservationStatus.COMPLETED);
-        res("RES-1008", "u-student", "R-101", -10, 16, 18, "Group assignment", 5, ReservationStatus.CANCELLED);
-        res("RES-1009", "u-student", "R-202", -14, 10, 13, "Optics experiment", 6, ReservationStatus.REJECTED);
-        res("RES-1010", "u-student", "R-104", -5, 18, 20, "Thesis writing", 1, ReservationStatus.EXPIRED);
-        // others
-        res("RES-1011", "u-ta", "R-402", 4, 10, 12, "Tutorial session – Algorithms", 40, ReservationStatus.PENDING);
-        res("RES-1012", "u-102", "R-502", 2, 9, 12, "Prototype enclosure print", 1, ReservationStatus.PENDING);
-        res("RES-1013", "u-102", "R-302", 5, 13, 15, "Student council meeting", 14, ReservationStatus.PENDING);
-        res("RES-1014", "u-ta", "R-202", 2, 13, 16, "Lab demonstration", 12, ReservationStatus.APPROVED);
-        res("RES-1015", "u-102", "R-401", 7, 9, 11, "Guest lecture rehearsal", 30, ReservationStatus.REJECTED);
-        res("RES-1016", "u-ta", "R-203", 2, 14, 16, "Programming lab tutorial", 25, ReservationStatus.CONFIRMED);
-        res("RES-1017", "u-ta", "R-103", -2, 10, 12, "Office hours", 5, ReservationStatus.COMPLETED);
-        res("RES-1018", "u-faculty", "R-401", 1, 9, 11, "Lecture – Organic Chemistry", 120, ReservationStatus.CONFIRMED);
-        res("RES-1019", "u-faculty", "R-201", 2, 9, 12, "Practical session", 20, ReservationStatus.CONFIRMED);
-        res("RES-1020", "u-faculty", "R-302", 5, 10, 12, "Department board", 12, ReservationStatus.CONFIRMED);
-        res("RES-1021", "u-faculty", "R-402", -4, 11, 13, "Seminar", 35, ReservationStatus.COMPLETED);
-        res("RES-1022", "u-staff", "R-303", 0, 11, 12, "Interview panel", 4, ReservationStatus.CONFIRMED);
-        res("RES-1023", "u-staff", "R-301", 3, 9, 10, "Facilities briefing", 8, ReservationStatus.CONFIRMED);
-        res("RES-1024", "u-staff", "R-504", -1, 9, 12, "Orientation week setup", 1, ReservationStatus.COMPLETED);
-        res("RES-1025", "u-admin", "R-302", 1, 14, 16, "Budget committee", 10, ReservationStatus.CONFIRMED);
-        res("RES-1026", "u-admin", "R-301", -1, 10, 11, "Accreditation review", 8, ReservationStatus.COMPLETED);
-        res("RES-1027", "u-102", "R-101", 0, 12, 14, "Study group", 5, ReservationStatus.CONFIRMED);
-        res("RES-1028", "u-102", "R-203", 0, 10, 12, "Coding workshop", 20, ReservationStatus.CONFIRMED);
-        res("RES-1029", "u-102", "R-103", 0, 8, 10, "Team meeting", 4, ReservationStatus.CONFIRMED);
-        res("RES-1030", "u-staff", "R-402", 0, 13, 15, "Orientation session", 45, ReservationStatus.CONFIRMED);
-        res("RES-1031", "u-102", "R-101", -6, 10, 12, "Revision", 3, ReservationStatus.CANCELLED);
-        res("RES-1032", "u-102", "R-104", -4, 15, 16, "Reading", 1, ReservationStatus.EXPIRED);
-        res("RES-1033", "u-102", "R-303", -8, 14, 15, "Club planning", 6, ReservationStatus.CANCELLED);
-        res("RES-1034", "u-102", "R-102", -9, 12, 14, "Study", 3, ReservationStatus.EXPIRED);
-
-        // check-in state for today's reservations
-        setCheckIn("RES-1005", t(8).plusMinutes(55));   // Bahgat, already checked in
-        setCheckIn("RES-1028", t(9).plusMinutes(58));
-        setCheckIn("RES-1029", t(8).plusMinutes(4));
-        // sample no-shows
-        markSeedNoShow("RES-1010");
-        markSeedNoShow("RES-1032");
-        markSeedNoShow("RES-1034");
+        // Empty: Reservations will now be loaded from the database via ReservationService/DAO
     }
 
     private void setCheckIn(String id, LocalTime time) {
@@ -502,25 +458,7 @@ public final class DemoDataStore {
     }
 
     private void seedApprovals() {
-        approval("A-501", "RES-1002", true, 1, 2, "Safety review", ApprovalState.PENDING,
-                List.of("Request submitted by Bahgat Saber · 2 days ago",
-                        "Automated check: Laboratory Safety training EXPIRED",
-                        "Assigned to Dr. Diaa Elawady (laboratory supervisor)"));
-        approval("A-502", "RES-1011", false, 1, 1, "Facility manager", ApprovalState.PENDING,
-                List.of("Request submitted by Tamer Elgayar · yesterday"));
-        approval("A-503", "RES-1012", true, 2, 2, "Facilities review", ApprovalState.PENDING,
-                List.of("Request submitted by Obama Elmasry · 3 days ago",
-                        "Stage 1 (Safety review) approved by Dr. Diaa Elawady",
-                        "Waiting for facilities review"));
-        approval("A-504", "RES-1013", false, 1, 1, "Facility manager", ApprovalState.PENDING,
-                List.of("Request submitted by Obama Elmasry · 5 hours ago"));
-        approval("A-505", "RES-1014", true, 2, 2, "Facilities review", ApprovalState.APPROVED,
-                List.of("Request submitted by Tamer Elgayar · 4 days ago",
-                        "Stage 1 (Safety review) approved by Dr. Diaa Elawady",
-                        "Stage 2 (Facilities review) approved by Nawal Elsaadawy"));
-        approval("A-506", "RES-1015", false, 1, 1, "Facility manager", ApprovalState.REJECTED,
-                List.of("Request submitted by Obama Elmasry · 6 days ago",
-                        "Rejected by Nawal Elsaadawy – Lecture Hall reserved for registration week"));
+        // Empty: Approvals will be loaded dynamically when we connect the backend
     }
 
     private void seedWaitlist() {

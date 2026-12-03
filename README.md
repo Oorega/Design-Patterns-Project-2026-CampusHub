@@ -17,7 +17,7 @@ A Java-based university resource reservation system for managing campus faciliti
 
 ## Technologies
 
-- Java 21
+- Java 25 (LTS)
 - JavaFX
 - Maven
 - SQLite

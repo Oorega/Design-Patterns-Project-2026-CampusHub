@@ -10,11 +10,11 @@
     <artifactId>CampusHub</artifactId>
     <version>1.0-SNAPSHOT</version>
 
-    <properties>
-        <maven.compiler.release>21</maven.compiler.release>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <javafx.version>21.0.2</javafx.version>
-    </properties>
+   <properties>
+    <maven.compiler.release>18</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <javafx.version>21.0.2</javafx.version>
+   </properties>
 
     <dependencies>
         <dependency>
@@ -50,9 +50,9 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <release>21</release>
+                    <release>18</release>
                 </configuration>
-            </plugin>
+           </plugin>
 
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
