@@ -7,11 +7,16 @@ import com.campushub.presentation.util.Theme;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
+import com.campushub.database.DatabaseInitializer;
+
 /** CampusHub entry point (GUI phase: simulated data only). Run with {@code .\mvnw.cmd javafx:run}. */
 public class Main extends Application {
 
     @Override
-    public void start(Stage stage) {
+    public void start(Stage stage) throws Exception {
+        DatabaseInitializer initializer = new DatabaseInitializer();
+        initializer.initializeDatabase();
+
         Theme.loadFonts();
         AppContext ctx = new AppContext();
         stage.getIcons().addAll(AppIcons.windowIcons());
