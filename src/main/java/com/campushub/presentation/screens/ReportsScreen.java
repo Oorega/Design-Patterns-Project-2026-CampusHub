@@ -7,7 +7,7 @@ import com.campushub.presentation.components.ChipGroup;
 import com.campushub.presentation.components.Layouts;
 import com.campushub.presentation.components.PageHeader;
 import com.campushub.presentation.components.StatCard;
-import com.campushub.presentation.demo.ReportData;
+import com.campushub.presentation.data.ReportSummary;
 import com.campushub.presentation.navigation.AppContext;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.CategoryAxis;
@@ -21,7 +21,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.Map;
 
-/** Screen 17 – Utilization Reports (administrator). All figures come from {@link ReportData} (simulated). */
+/** Screen 17 – Utilization Reports (administrator). All figures are computed from the reservations in the database. */
 public class ReportsScreen extends BaseScreen {
 
     private final VBox content = new VBox(20);
@@ -35,10 +35,9 @@ public class ReportsScreen extends BaseScreen {
     public void build(Object param) {
         getChildren().add(new PageHeader("Utilization Reports",
                 "How campus resources are used, cancelled and missed.",
-                Buttons.secondary("Export report", "download", () ->
-                        toast("Export is simulated in the GUI phase.", BadgeKind.INFO))));
+                Buttons.secondary("Export report", "download", this::export)));
         ChipGroup<String> ranges = new ChipGroup<>();
-        for (String r : ReportData.RANGES) {
+        for (String r : ReportSummary.RANGES) {
             ranges.add(r, r);
         }
         ranges.select(range);
@@ -51,7 +50,7 @@ public class ReportsScreen extends BaseScreen {
     }
 
     private void render() {
-        ReportData d = ReportData.forRange(range);
+        ReportSummary d = store().report(range);
         content.getChildren().clear();
 
         HBox stats = new HBox(18,
@@ -70,8 +69,8 @@ public class ReportsScreen extends BaseScreen {
         Card top = new Card("Most frequently reserved resources");
         top.getChildren().add(barChart(d.topResources(), true));
 
-        Card cancellations = new Card("Cancellation reasons");
-        cancellations.getChildren().add(pie(d.cancellationReasons()));
+        Card cancellations = new Card("Reservations by status");
+        cancellations.getChildren().add(pie(d.statusBreakdown()));
 
         Card noShows = new Card("No-shows by category");
         noShows.getChildren().add(barChart(d.noShowsByCategory(), false));
@@ -79,7 +78,7 @@ public class ReportsScreen extends BaseScreen {
         content.getChildren().addAll(
                 Layouts.equalRow(20, utilization, trend),
                 Layouts.equalRow(20, top, cancellations),
-                Layouts.equalRow(20, noShows, frequentCancellers()));
+                Layouts.equalRow(20, noShows, frequentCancellers(d)));
     }
 
     private StatCard stat(String icon, String label, String value, BadgeKind kind) {
@@ -89,14 +88,31 @@ public class ReportsScreen extends BaseScreen {
         return card;
     }
 
-    private Card frequentCancellers() {
+    private Card frequentCancellers(ReportSummary d) {
         Card card = new Card("Frequent cancellations");
-        card.getChildren().add(Layouts.muted("Users with the most cancellations in this period (simulated)."));
-        String[][] rows = {{"Obama Elmasry", "7"}, {"Bahgat Saber", "5"}, {"Tamer Elgayar", "3"}};
-        for (String[] r : rows) {
-            card.getChildren().add(Layouts.keyValue(r[0], r[1] + " cancellations"));
+        card.getChildren().add(Layouts.muted("Users with the most cancellations in this period."));
+        if (d.frequentCancellers().isEmpty()) {
+            card.getChildren().add(Layouts.muted("No cancellations in this period."));
         }
+        d.frequentCancellers().forEach((name, n) -> card.getChildren().add(Layouts.keyValue(name, n + (n == 1 ? " cancellation" : " cancellations"))));
         return card;
+    }
+
+    private void export() {
+        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        chooser.setTitle("Export report");
+        chooser.setInitialFileName("campushub-report-" + java.time.LocalDate.now() + ".csv");
+        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("CSV files", "*.csv"));
+        java.io.File file = chooser.showSaveDialog(ctx.stage());
+        if (file == null) {
+            return;
+        }
+        try {
+            java.nio.file.Files.writeString(file.toPath(), store().report(range).toCsv(), java.nio.charset.StandardCharsets.UTF_8);
+            toast("Report exported to " + file.getName() + ".", BadgeKind.SUCCESS);
+        } catch (java.io.IOException e) {
+            toast("The report could not be saved: " + e.getMessage(), BadgeKind.DANGER);
+        }
     }
 
     private BarChart<String, Number> barChart(Map<String, Integer> data, boolean wide) {
@@ -116,7 +132,7 @@ public class ReportsScreen extends BaseScreen {
         return chart;
     }
 
-    private LineChart<String, Number> trendChart(ReportData d) {
+    private LineChart<String, Number> trendChart(ReportSummary d) {
         CategoryAxis x = new CategoryAxis();
         NumberAxis y = new NumberAxis();
         LineChart<String, Number> chart = new LineChart<>(x, y);

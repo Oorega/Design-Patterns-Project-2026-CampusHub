@@ -1,25 +1,22 @@
 package com.campushub.presentation.components;
 
-import com.campushub.presentation.demo.Role;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
-/** Top bar: back button + breadcrumb, demo-role switcher, notification bell and the current user. */
+/** Top bar: back button + breadcrumb, notification bell and the current user. */
 public class TopBar extends HBox {
 
     private final AppContext ctx;
     private final HBox breadcrumb = new HBox(8);
     private final HBox userBox = new HBox(10);
     private final HBox bellHolder = new HBox();
-    private boolean updatingRole;
 
     public TopBar(AppContext ctx) {
         this.ctx = ctx;
@@ -33,28 +30,10 @@ public class TopBar extends HBox {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Label demo = new Label("Demo role");
-        demo.getStyleClass().addAll("muted", "small");
-        ComboBox<Role> roles = new ComboBox<>();
-        roles.getItems().addAll(Role.values());
-        roles.setValue(ctx.role());
-        roles.setPrefWidth(180);
-        roles.setOnAction(e -> {
-            if (!updatingRole && roles.getValue() != null) {
-                ctx.switchRole(roles.getValue());
-            }
-        });
-        ctx.roleProperty().addListener((obs, old, now) -> {
-            updatingRole = true;
-            roles.setValue(now);
-            updatingRole = false;
-            refreshUser();
-        });
-
         userBox.setAlignment(Pos.CENTER_LEFT);
         bellHolder.setAlignment(Pos.CENTER);
 
-        getChildren().addAll(back, breadcrumb, spacer, demo, roles, bellHolder, userBox);
+        getChildren().addAll(back, breadcrumb, spacer, bellHolder, userBox);
 
         ctx.navigation().currentProperty().addListener((obs, old, now) -> refreshBreadcrumb(now));
         ctx.store().unreadCountBinding().addListener((obs, old, now) -> refreshBell());
@@ -99,6 +78,9 @@ public class TopBar extends HBox {
     private void refreshUser() {
         userBox.getChildren().clear();
         var user = ctx.currentUser();
+        if (user == null) {
+            return;
+        }
         Label name = new Label(user.name());
         name.getStyleClass().add("emphasis");
         userBox.getChildren().addAll(new Avatar(user.initials(), 36), name);

@@ -10,10 +10,9 @@ import com.campushub.presentation.components.InfoGrid;
 import com.campushub.presentation.components.Layouts;
 import com.campushub.presentation.components.PageHeader;
 import com.campushub.presentation.components.StatusBadge;
-import com.campushub.presentation.demo.ReservationDraft;
-import com.campushub.presentation.demo.ResourceItem;
-import com.campushub.presentation.demo.SimulatedAvailability;
-import com.campushub.presentation.demo.SlotAvailability;
+import com.campushub.presentation.viewmodel.ReservationDraft;
+import com.campushub.presentation.viewmodel.ResourceItem;
+import com.campushub.presentation.viewmodel.SlotAvailability;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import com.campushub.presentation.util.Formats;
@@ -52,7 +51,7 @@ public class ResourceDetailsScreen extends BaseScreen {
 
         var reserve = Buttons.primary("Reserve this resource", "calendar", () -> navigate(ScreenId.CREATE_RESERVATION,
                 new ReservationDraft(r, LocalDate.now().plusDays(1), r.opensAt().plusHours(2), r.opensAt().plusHours(3))));
-        reserve.setDisable(r.status() == com.campushub.presentation.demo.ResourceStatus.MAINTENANCE);
+        reserve.setDisable(r.status() == com.campushub.presentation.viewmodel.ResourceStatus.MAINTENANCE);
         var header = new PageHeader(r.name(), r.type().label() + " · " + r.fullLocation(),
                 Buttons.secondary("Back to catalog", "arrow-left", () -> navigate(ScreenId.RESOURCE_CATALOG)), reserve)
                 .withTitleNode(StatusBadge.of(r.status()));
@@ -117,7 +116,7 @@ public class ResourceDetailsScreen extends BaseScreen {
         return box;
     }
 
-    /** Simulated availability: see {@link SimulatedAvailability}. Real data comes from the Reservations module. */
+    /** Hourly availability from the real reservations, opening hours and maintenance data. */
     private void renderAvailability(LocalDate date) {
         availabilityBody.getChildren().clear();
         if (date == null) {
@@ -134,7 +133,7 @@ public class ResourceDetailsScreen extends BaseScreen {
         }
         int index = 0;
         for (int hour = 8; hour < 20; hour++) {
-            SlotAvailability s = SimulatedAvailability.slot(resource, date, hour);
+            SlotAvailability s = store().slot(resource, date, hour);
             Label slot = new Label(Formats.time(LocalTime.of(hour, 0)) + "  " + switch (s) {
                 case AVAILABLE -> "Free";
                 case BOOKED -> "Booked";
@@ -159,6 +158,6 @@ public class ResourceDetailsScreen extends BaseScreen {
             index++;
         }
         availabilityBody.getChildren().addAll(grid,
-                Layouts.muted("Click a free slot to start a reservation. (Simulated availability – conflict checking comes from the Reservations module.)"));
+                Layouts.muted("Click a free slot to start a reservation."));
     }
 }

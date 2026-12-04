@@ -11,8 +11,8 @@ import com.campushub.presentation.components.Layouts;
 import com.campushub.presentation.components.ModalDialog;
 import com.campushub.presentation.components.PageHeader;
 import com.campushub.presentation.components.StatusBadge;
-import com.campushub.presentation.demo.TrainingRecord;
-import com.campushub.presentation.demo.UserItem;
+import com.campushub.presentation.viewmodel.TrainingRecord;
+import com.campushub.presentation.viewmodel.UserItem;
 import com.campushub.presentation.navigation.AppContext;
 import javafx.geometry.Pos;
 import javafx.scene.control.TextField;
@@ -84,8 +84,9 @@ public class ProfileScreen extends BaseScreen {
             return ok;
         });
         if (saved) {
-            store().updateUser(u.withProfile(name.getText().trim(), email.getText().trim(), phone.getText().trim()));
-            toast("Profile updated.");
+            if (succeeded(store().updateUser(u.withProfile(name.getText().trim(), email.getText().trim(), phone.getText().trim())))) {
+                toast("Profile updated.");
+            }
             ctx.navigation().refresh();
         }
     }

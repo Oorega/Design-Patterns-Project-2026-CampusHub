@@ -9,8 +9,8 @@ import com.campushub.presentation.components.ModalDialog;
 import com.campushub.presentation.components.PageHeader;
 import com.campushub.presentation.components.ReservationCard;
 import com.campushub.presentation.components.SearchField;
-import com.campushub.presentation.demo.ReservationItem;
-import com.campushub.presentation.demo.ReservationStatus;
+import com.campushub.presentation.viewmodel.ReservationItem;
+import com.campushub.presentation.viewmodel.ReservationStatus;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import javafx.scene.Node;
@@ -118,8 +118,9 @@ public class MyReservationsScreen extends BaseScreen {
         if (ModalDialog.confirm(ctx, "Cancel reservation?",
                 "Cancel your booking of " + r.resourceName() + " on " + r.date() + " (" + r.timeRange()
                         + ")? The slot will be released for others.", "Cancel reservation", true)) {
-            store().cancelReservation(r.id());
-            toast("Reservation cancelled.", BadgeKind.DANGER);
+            if (succeeded(store().cancelReservation(r.id()))) {
+                toast("Reservation cancelled.", BadgeKind.DANGER);
+            }
             reload();
         }
     }

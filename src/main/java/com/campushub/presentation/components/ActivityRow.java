@@ -1,6 +1,6 @@
 package com.campushub.presentation.components;
 
-import com.campushub.presentation.demo.ActivityItem;
+import com.campushub.presentation.viewmodel.ActivityItem;
 import com.campushub.presentation.util.Formats;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;

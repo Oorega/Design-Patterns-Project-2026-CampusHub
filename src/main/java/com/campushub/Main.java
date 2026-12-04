@@ -1,5 +1,8 @@
 package com.campushub;
 
+import com.campushub.database.DatabaseInitializer;
+import com.campushub.database.SampleDataSeeder;
+import com.campushub.database.SchemaExtensions;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.SceneManager;
 import com.campushub.presentation.util.AppIcons;
@@ -7,16 +10,14 @@ import com.campushub.presentation.util.Theme;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
-import com.campushub.database.DatabaseInitializer;
-
-/** CampusHub entry point (GUI phase: simulated data only). Run with {@code .\mvnw.cmd javafx:run}. */
+/** CampusHub entry point. Creates/updates the SQLite database, then shows the login screen. Run with {@code .\mvnw.cmd javafx:run}. */
 public class Main extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
-        DatabaseInitializer initializer = new DatabaseInitializer();
-        initializer.initializeDatabase();
-
+        new DatabaseInitializer().initializeDatabase();
+        SchemaExtensions.apply();
+        SampleDataSeeder.seedIfEmpty();
         Theme.loadFonts();
         AppContext ctx = new AppContext();
         stage.getIcons().addAll(AppIcons.windowIcons());

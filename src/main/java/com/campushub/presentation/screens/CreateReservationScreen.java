@@ -3,6 +3,7 @@ package com.campushub.presentation.screens;
 import com.campushub.presentation.components.BadgeKind;
 import com.campushub.presentation.components.Banner;
 import com.campushub.presentation.components.Buttons;
+import com.campushub.presentation.components.ModalDialog;
 import com.campushub.presentation.components.Card;
 import com.campushub.presentation.components.EmptyState;
 import com.campushub.presentation.components.FeatureTags;
@@ -11,10 +12,10 @@ import com.campushub.presentation.components.Layouts;
 import com.campushub.presentation.components.PageHeader;
 import com.campushub.presentation.components.StatusBadge;
 import com.campushub.presentation.components.TimeBox;
-import com.campushub.presentation.demo.ReservationDraft;
-import com.campushub.presentation.demo.ResourceItem;
-import com.campushub.presentation.demo.ResourceStatus;
-import com.campushub.presentation.demo.UserItem;
+import com.campushub.presentation.viewmodel.ReservationDraft;
+import com.campushub.presentation.viewmodel.ResourceItem;
+import com.campushub.presentation.viewmodel.ResourceStatus;
+import com.campushub.presentation.viewmodel.UserItem;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import com.campushub.presentation.util.Formats;
@@ -122,8 +123,22 @@ public class CreateReservationScreen extends BaseScreen {
                 return;
             }
             UserItem user = ctx.currentUser();
-            var created = store().createReservation(user, resource, date.getValue(), start.getValue(), end.getValue(),
+            var result = store().createReservation(user, resource, date.getValue(), start.getValue(), end.getValue(),
                     purpose.getText().trim(), attendees.getValue(), notes.getText().trim());
+            if (!result.isOk()) {
+                toast(result.error(), BadgeKind.DANGER);
+                if (result.error().contains("waitlist")
+                        && ModalDialog.confirm(ctx, "Join the waitlist?", "This slot is taken. We will notify you if it becomes free again.",
+                        "Join waitlist", false)) {
+                    var joined = store().joinWaitlist(resource, date.getValue(), start.getValue(), end.getValue());
+                    toast(joined.isOk() ? "You joined the waitlist." : joined.error(), joined.isOk() ? BadgeKind.SUCCESS : BadgeKind.DANGER);
+                    if (joined.isOk()) {
+                        navigate(ScreenId.WAITLISTS);
+                    }
+                }
+                return;
+            }
+            var created = result.value();
             toast(created.status().label().equals("Confirmed")
                     ? "Reservation confirmed for " + resource.name() + "."
                     : "Reservation submitted – waiting for approval.");

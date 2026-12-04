@@ -11,9 +11,10 @@ import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.PasswordField;
 import javafx.scene.layout.VBox;
 
-/** Screen 20 – Settings. Values are not persisted in the GUI phase. */
+/** Screen 20 – Settings. Display preferences apply to the current session. */
 public class SettingsScreen extends BaseScreen {
 
     public SettingsScreen(AppContext ctx) {
@@ -27,8 +28,8 @@ public class SettingsScreen extends BaseScreen {
         Card about = new Card("Application information");
         about.getChildren().addAll(
                 Layouts.keyValue("Application", "CampusHub – Campus Facilities & Equipment Reservation"),
-                Layouts.keyValue("Version", "1.0-SNAPSHOT (GUI prototype)"),
-                Layouts.keyValue("Data source", "In-memory demonstration data"),
+                Layouts.keyValue("Version", "1.0-SNAPSHOT"),
+                Layouts.keyValue("Data source", "SQLite database (campushub.db)"),
                 Layouts.keyValue("Signed in as", ctx.currentUser().name() + " · " + ctx.role().label()));
 
         ComboBox<String> startPage = new ComboBox<>();
@@ -53,21 +54,35 @@ public class SettingsScreen extends BaseScreen {
                 pref("Check-in reminders (15 minutes before)", true),
                 pref("Weekly utilization summary (administrators)", false));
 
-        Card demo = new Card("Demonstration");
-        demo.getChildren().addAll(Layouts.muted("Reset all sample data to its original state."),
-                Buttons.dangerOutline("Reset demo data", "refresh", () -> {
-                    if (ModalDialog.confirm(ctx, "Reset demo data?", "All sample reservations, approvals and notifications "
-                            + "you changed will be restored.", "Reset", true)) {
-                        store().reset();
-                        toast("Demo data was reset.", BadgeKind.INFO);
-                        navigate(ScreenId.DASHBOARD);
-                    }
-                }));
+        Card security = new Card("Security");
+        security.getChildren().addAll(Layouts.muted("Change the password you use to sign in."),
+                Buttons.secondary("Change password", "lock", this::changePassword));
 
-        var save = Buttons.primary("Save settings", "check", () -> toast("Settings saved (simulated)."));
+        var save = Buttons.primary("Save settings", "check", () -> toast("Settings saved for this session."));
         VBox left = new VBox(20, general, notify);
-        VBox right = new VBox(20, about, demo);
+        VBox right = new VBox(20, about, security);
         getChildren().addAll(Layouts.mainAndSide(left, right, 400), save);
+    }
+
+    private void changePassword() {
+        PasswordField current = new PasswordField();
+        PasswordField next = new PasswordField();
+        PasswordField confirm = new PasswordField();
+        FormField fCurrent = new FormField("Current password", current);
+        FormField fNext = new FormField("New password", next, "At least 8 characters.");
+        FormField fConfirm = new FormField("Confirm new password", confirm);
+        boolean ok = ModalDialog.form(ctx, "Change password", new VBox(12, fCurrent, fNext, fConfirm), "Change password", () -> {
+            boolean valid = fCurrent.require(!current.getText().isEmpty(), "Enter your current password.");
+            valid &= fNext.require(next.getText().length() >= 8, "Use at least 8 characters.");
+            valid &= fConfirm.require(next.getText().equals(confirm.getText()), "The passwords do not match.");
+            return valid;
+        });
+        if (ok) {
+            var result = store().changePassword(current.getText(), next.getText());
+            if (succeeded(result)) {
+                toast("Password changed.", BadgeKind.SUCCESS);
+            }
+        }
     }
 
     private CheckBox pref(String label, boolean selected) {

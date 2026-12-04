@@ -1,14 +1,14 @@
 package com.campushub.presentation.screens;
 
 import com.campushub.presentation.components.BadgeKind;
-import com.campushub.presentation.demo.DemoDataStore;
+import com.campushub.presentation.data.CampusData;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import javafx.scene.layout.VBox;
 
 /**
  * Base class of every content screen. A fresh instance is created each time the screen is opened, so it always
- * reflects the current demo data. {@link #build(Object)} receives the optional navigation parameter
+ * reflects the current database contents. {@link #build(Object)} receives the optional navigation parameter
  * (for example the resource to display).
  */
 public abstract class BaseScreen extends VBox {
@@ -23,8 +23,16 @@ public abstract class BaseScreen extends VBox {
     /** Creates the screen content. {@code param} may be null. */
     public abstract void build(Object param);
 
-    protected DemoDataStore store() {
+    protected CampusData store() {
         return ctx.store();
+    }
+
+    /** Shows the error toast when an operation was refused; returns true when it succeeded. */
+    protected boolean succeeded(com.campushub.presentation.data.Result<?> result) {
+        if (!result.isOk()) {
+            ctx.toast(result.error(), BadgeKind.DANGER);
+        }
+        return result.isOk();
     }
 
     protected void navigate(ScreenId id) {

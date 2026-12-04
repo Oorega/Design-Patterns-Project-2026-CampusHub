@@ -1,7 +1,7 @@
 package com.campushub.presentation.util;
 
-import com.campushub.presentation.demo.ResourceItem;
-import com.campushub.presentation.demo.ResourceType;
+import com.campushub.presentation.viewmodel.ResourceItem;
+import com.campushub.presentation.viewmodel.ResourceType;
 
 import java.util.Locale;
 
@@ -65,6 +65,6 @@ public final class ResourceFilter {
         if (accessibleOnly && !r.accessible()) {
             return false;
         }
-        return !availableOnly || r.status() == com.campushub.presentation.demo.ResourceStatus.AVAILABLE;
+        return !availableOnly || r.status() == com.campushub.presentation.viewmodel.ResourceStatus.AVAILABLE;
     }
 }

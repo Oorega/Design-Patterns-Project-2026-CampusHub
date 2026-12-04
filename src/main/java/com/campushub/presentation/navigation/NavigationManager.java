@@ -87,19 +87,6 @@ public final class NavigationManager {
         }
     }
 
-    /** The demo role changed: keep the screen if the new role may see it, otherwise go to the dashboard. */
-    public void onRoleChanged() {
-        if (currentEntry == null) {
-            return;
-        }
-        if (currentEntry.id().allowedFor(ctx.role())) {
-            refresh();
-        } else {
-            history.clear();
-            show(new Entry(ScreenId.DASHBOARD, null));
-        }
-    }
-
     private void show(Entry entry) {
         if (host == null) {
             return;

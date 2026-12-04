@@ -2,31 +2,29 @@ package com.campushub.presentation.navigation;
 
 import com.campushub.presentation.components.BadgeKind;
 import com.campushub.presentation.components.ToastHost;
-import com.campushub.presentation.demo.DemoDataStore;
-import com.campushub.presentation.demo.Role;
-import com.campushub.presentation.demo.UserItem;
+import com.campushub.presentation.data.CampusData;
+import com.campushub.presentation.data.Result;
+import com.campushub.presentation.viewmodel.Role;
+import com.campushub.presentation.viewmodel.UserItem;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.stage.Stage;
 
 /**
- * Shared GUI session: the demo data, the active demo role, navigation and toast feedback.
- *
- * <p>Backend integration point: when the real Accounts module exists, {@link #currentUser()} and the role should
- * come from the authenticated session instead of the demo store.
+ * Shared GUI session: the database-backed data, the signed-in user and role, navigation and toast feedback.
+ * The role comes from the authenticated user; there is no way to switch roles without signing in again.
  */
 public final class AppContext {
 
-    private final DemoDataStore store = new DemoDataStore();
+    private final CampusData store = new CampusData();
     private final ObjectProperty<Role> role = new SimpleObjectProperty<>(Role.STUDENT);
     private final NavigationManager navigation = new NavigationManager(this);
     private final ToastHost toastHost = new ToastHost();
-
     private Stage stage;
     private SceneManager sceneManager;
     private String rememberedId = "";
 
-    public DemoDataStore store() {
+    public CampusData store() {
         return store;
     }
 
@@ -46,22 +44,8 @@ public final class AppContext {
         return role.get();
     }
 
-    public void setRole(Role newRole) {
-        role.set(newRole);
-    }
-
-    /** Demonstration role switch: updates the role, re-checks the open screen and gives feedback. */
-    public void switchRole(Role newRole) {
-        if (newRole == null || newRole == role.get()) {
-            return;
-        }
-        role.set(newRole);
-        navigation.onRoleChanged();
-        toast("Now viewing CampusHub as " + newRole.label() + " (" + currentUser().name() + ")", BadgeKind.INFO);
-    }
-
     public UserItem currentUser() {
-        return store.userForRole(role.get());
+        return store.currentUser();
     }
 
     public Stage stage() {
@@ -81,12 +65,19 @@ public final class AppContext {
         this.rememberedId = id == null ? "" : id;
     }
 
-    public void login() {
-        sceneManager.showShell();
+    /** Checks the credentials in the database; on success opens the main shell. */
+    public Result<UserItem> login(String idOrEmail, String password) {
+        Result<UserItem> result = store.login(idOrEmail, password);
+        if (result.isOk()) {
+            role.set(result.value().role());
+            sceneManager.showShell();
+        }
+        return result;
     }
 
     public void logout() {
         sceneManager.showLogin();
+        store.logout();
     }
 
     public void toast(String message) {

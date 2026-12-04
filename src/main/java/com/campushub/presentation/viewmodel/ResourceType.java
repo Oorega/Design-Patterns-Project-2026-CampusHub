@@ -1,4 +1,4 @@
-package com.campushub.presentation.demo;
+package com.campushub.presentation.viewmodel;
 
 /** Categories of reservable resources (PROJECT_CONTEXT.md §1). */
 public enum ResourceType {

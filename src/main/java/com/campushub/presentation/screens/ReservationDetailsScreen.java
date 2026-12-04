@@ -14,10 +14,10 @@ import com.campushub.presentation.components.StatusBadge;
 import com.campushub.presentation.components.TimeBox;
 import com.campushub.presentation.components.TimelineView;
 import com.campushub.presentation.components.TimelineView.StepState;
-import com.campushub.presentation.demo.ApprovalItem;
-import com.campushub.presentation.demo.ReservationItem;
-import com.campushub.presentation.demo.ReservationStatus;
-import com.campushub.presentation.demo.ResourceItem;
+import com.campushub.presentation.viewmodel.ApprovalItem;
+import com.campushub.presentation.viewmodel.ReservationItem;
+import com.campushub.presentation.viewmodel.ReservationStatus;
+import com.campushub.presentation.viewmodel.ResourceItem;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import com.campushub.presentation.util.Formats;
@@ -55,8 +55,9 @@ public class ReservationDetailsScreen extends BaseScreen {
                 && r.date().equals(LocalDate.now()) && !r.isCheckedIn();
         if (canCheckIn) {
             actions.getChildren().add(Buttons.primary("Check in", "log-in", () -> {
-                store().checkIn(r.id());
-                toast("Checked in to " + r.resourceName() + ".");
+                if (succeeded(store().checkIn(r.id()))) {
+                    toast("Checked in to " + r.resourceName() + ".");
+                }
                 ctx.navigation().refresh();
             }));
         }
@@ -161,8 +162,9 @@ public class ReservationDetailsScreen extends BaseScreen {
     private void cancel(ReservationItem r) {
         if (ModalDialog.confirm(ctx, "Cancel reservation?", "This will release " + r.resourceName() + " on "
                 + Formats.date(r.date()) + ".", "Cancel reservation", true)) {
-            store().cancelReservation(r.id());
-            toast("Reservation cancelled.", BadgeKind.DANGER);
+            if (succeeded(store().cancelReservation(r.id()))) {
+                toast("Reservation cancelled.", BadgeKind.DANGER);
+            }
             ctx.navigation().refresh();
         }
     }
@@ -185,8 +187,9 @@ public class ReservationDetailsScreen extends BaseScreen {
         });
         if (saved) {
             LocalTime s = start.getValue();
-            store().updateReservation(r.withSchedule(date.getValue(), s, end.getValue(), purpose.getText().trim()));
-            toast("Reservation updated.");
+            if (succeeded(store().updateReservation(r.withSchedule(date.getValue(), s, end.getValue(), purpose.getText().trim())))) {
+                toast("Reservation updated.");
+            }
             ctx.navigation().refresh();
         }
     }

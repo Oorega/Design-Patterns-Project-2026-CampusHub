@@ -10,8 +10,8 @@ import com.campushub.presentation.components.Layouts;
 import com.campushub.presentation.components.ModalDialog;
 import com.campushub.presentation.components.PageHeader;
 import com.campushub.presentation.components.StatusBadge;
-import com.campushub.presentation.demo.ReservationDraft;
-import com.campushub.presentation.demo.WaitlistItem;
+import com.campushub.presentation.viewmodel.ReservationDraft;
+import com.campushub.presentation.viewmodel.WaitlistItem;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import javafx.geometry.Pos;
@@ -23,7 +23,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
-/** Screen 13 – Waitlists (simulated queue positions). */
+/** Screen 13 – Waitlists: the signed-in user's queue entries, read from the waitlists table. */
 public class WaitlistScreen extends BaseScreen {
 
     private final VBox list = new VBox(12);
@@ -41,7 +41,7 @@ public class WaitlistScreen extends BaseScreen {
         getChildren().add(new Banner("Fairness policy: first eligible user in the queue gets the slot and has 30 minutes to confirm.",
                 BadgeKind.INFO, "info"));
         ChipGroup<Boolean> chips = new ChipGroup<>();
-        chips.add("All slots", null).add("My waitlists", Boolean.TRUE).add("Available to join", Boolean.FALSE);
+        chips.add("All", null).add("Waiting", Boolean.FALSE).add("Slot available", Boolean.TRUE);
         chips.valueProperty().addListener((obs, o, n) -> {
             joinedOnly = n;
             reload();
@@ -53,7 +53,7 @@ public class WaitlistScreen extends BaseScreen {
     private void reload() {
         list.getChildren().clear();
         List<WaitlistItem> items = store().waitlist().stream()
-                .filter(w -> joinedOnly == null || w.joined() == joinedOnly).toList();
+                .filter(w -> joinedOnly == null || w.slotAvailable() == joinedOnly).toList();
         if (items.isEmpty()) {
             list.getChildren().add(new EmptyState("clock", "No waitlist entries", "Nothing to show in this view."));
             return;
@@ -98,16 +98,11 @@ public class WaitlistScreen extends BaseScreen {
             actions.getChildren().add(Buttons.dangerOutline("Leave", "x", () -> {
                 if (ModalDialog.confirm(ctx, "Leave waitlist?", "You will lose your place (#" + w.position() + ") for "
                         + w.resourceName() + ".", "Leave waitlist", true)) {
-                    store().leaveWaitlist(w.id());
-                    toast("You left the waitlist.", BadgeKind.INFO);
+                    if (succeeded(store().leaveWaitlist(w.id()))) {
+                        toast("You left the waitlist.", BadgeKind.INFO);
+                    }
                     reload();
                 }
-            }));
-        } else {
-            actions.getChildren().add(Buttons.primary("Join waitlist", "plus", () -> {
-                store().joinWaitlist(w.id());
-                toast("You joined the waitlist for " + w.resourceName() + ".");
-                reload();
             }));
         }
 

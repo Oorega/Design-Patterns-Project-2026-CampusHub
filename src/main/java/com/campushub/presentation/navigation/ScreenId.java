@@ -1,6 +1,6 @@
 package com.campushub.presentation.navigation;
 
-import com.campushub.presentation.demo.Role;
+import com.campushub.presentation.viewmodel.Role;
 
 import java.util.function.Predicate;
 
@@ -9,7 +9,7 @@ import java.util.function.Predicate;
  *
  * <p>Screens with a {@code group} appear in the sidebar. Detail/form screens have no group; they point to a
  * {@code parent} so the sidebar keeps highlighting the related menu entry and the breadcrumb can be built.
- * The {@code access} predicate simulates role-based visibility (real RBAC comes from the Accounts module).
+ * The {@code access} predicate controls which roles can open each screen.
  */
 public enum ScreenId {
     // GENERAL

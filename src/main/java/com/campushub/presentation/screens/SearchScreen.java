@@ -11,11 +11,10 @@ import com.campushub.presentation.components.PageHeader;
 import com.campushub.presentation.components.ResourceCard;
 import com.campushub.presentation.components.SearchField;
 import com.campushub.presentation.components.TimeBox;
-import com.campushub.presentation.demo.ReservationDraft;
-import com.campushub.presentation.demo.ResourceItem;
-import com.campushub.presentation.demo.ResourceType;
-import com.campushub.presentation.demo.SimulatedAvailability;
-import com.campushub.presentation.demo.SlotAvailability;
+import com.campushub.presentation.viewmodel.ReservationDraft;
+import com.campushub.presentation.viewmodel.ResourceItem;
+import com.campushub.presentation.viewmodel.ResourceType;
+import com.campushub.presentation.viewmodel.SlotAvailability;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import com.campushub.presentation.util.Formats;
@@ -33,7 +32,7 @@ import java.time.LocalTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Screen 7 – Search & Availability. Availability shown here is simulated. */
+/** Screen 7 – Search & Availability. Availability comes from the reservations database. */
 public class SearchScreen extends BaseScreen {
 
     private static final String ANY = "Any";
@@ -129,7 +128,7 @@ public class SearchScreen extends BaseScreen {
             if (!filter.test(r)) {
                 continue;
             }
-            SlotAvailability a = SimulatedAvailability.window(r, d, s, e);
+            SlotAvailability a = store().window(r, d, s, e);
             if (availableOnly.isSelected() && a != SlotAvailability.AVAILABLE) {
                 continue;
             }
@@ -152,6 +151,5 @@ public class SearchScreen extends BaseScreen {
                 () -> navigate(ScreenId.RESOURCE_DETAILS, r),
                 () -> navigate(ScreenId.CREATE_RESERVATION, new ReservationDraft(r, d, s, e)))));
         resultsBox.getChildren().add(grid);
-        resultsBox.getChildren().add(new Banner("Availability is simulated for this GUI demonstration.", BadgeKind.INFO, "info"));
     }
 }

@@ -1,4 +1,4 @@
-package com.campushub.presentation.demo;
+package com.campushub.presentation.viewmodel;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

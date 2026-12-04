@@ -1,17 +1,16 @@
-package com.campushub.presentation.demo;
+package com.campushub.presentation.viewmodel;
 
 import com.campushub.presentation.components.BadgeKind;
 import com.campushub.presentation.components.Badged;
 
-public enum ResourceStatus implements Badged {
-    AVAILABLE("Available", BadgeKind.SUCCESS),
-    IN_USE("In use", BadgeKind.WARNING),
-    MAINTENANCE("Maintenance", BadgeKind.DANGER);
+public enum UserStatus implements Badged {
+    ACTIVE("Active", BadgeKind.SUCCESS),
+    INACTIVE("Inactive", BadgeKind.NEUTRAL);
 
     private final String label;
     private final BadgeKind kind;
 
-    ResourceStatus(String label, BadgeKind kind) {
+    UserStatus(String label, BadgeKind kind) {
         this.label = label;
         this.kind = kind;
     }

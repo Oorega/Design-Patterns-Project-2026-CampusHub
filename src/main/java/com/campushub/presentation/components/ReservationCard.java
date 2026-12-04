@@ -1,6 +1,6 @@
 package com.campushub.presentation.components;
 
-import com.campushub.presentation.demo.ReservationItem;
+import com.campushub.presentation.viewmodel.ReservationItem;
 import com.campushub.presentation.util.Formats;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;

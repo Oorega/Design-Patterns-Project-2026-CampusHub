@@ -106,7 +106,7 @@ public class DatabaseInitializer {
                     purpose TEXT NOT NULL,
                     status TEXT NOT NULL DEFAULT 'PENDING'
                         CHECK (status IN (
-                            'PENDING', 'APPROVED', 'REJECTED',
+                            'PENDING', 'APPROVED', 'CHECKED_IN', 'REJECTED',
                             'CANCELLED', 'COMPLETED'
                         )),
                     FOREIGN KEY (user_id)

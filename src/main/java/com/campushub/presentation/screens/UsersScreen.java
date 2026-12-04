@@ -10,9 +10,9 @@ import com.campushub.presentation.components.ModalDialog;
 import com.campushub.presentation.components.PageHeader;
 import com.campushub.presentation.components.SearchField;
 import com.campushub.presentation.components.StatusBadge;
-import com.campushub.presentation.demo.Role;
-import com.campushub.presentation.demo.UserItem;
-import com.campushub.presentation.demo.UserStatus;
+import com.campushub.presentation.viewmodel.Role;
+import com.campushub.presentation.viewmodel.UserItem;
+import com.campushub.presentation.viewmodel.UserStatus;
 import com.campushub.presentation.navigation.AppContext;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -101,11 +101,16 @@ public class UsersScreen extends BaseScreen {
 
     private void toggle(UserItem u) {
         boolean deactivate = u.status() == UserStatus.ACTIVE;
+        if (deactivate && u.id().equals(ctx.currentUser().id())) {
+            toast("You cannot deactivate your own account.", BadgeKind.WARNING);
+            return;
+        }
         if (ModalDialog.confirm(ctx, deactivate ? "Deactivate user?" : "Reactivate user?",
                 deactivate ? u.name() + " will no longer be able to log in or book resources."
                         : u.name() + " will regain access.", deactivate ? "Deactivate" : "Reactivate", deactivate)) {
-            store().updateUser(u.withStatus(deactivate ? UserStatus.INACTIVE : UserStatus.ACTIVE));
-            toast(u.name() + (deactivate ? " was deactivated." : " was reactivated."), deactivate ? BadgeKind.WARNING : BadgeKind.SUCCESS);
+            if (succeeded(store().updateUser(u.withStatus(deactivate ? UserStatus.INACTIVE : UserStatus.ACTIVE)))) {
+                toast(u.name() + (deactivate ? " was deactivated." : " was reactivated."), deactivate ? BadgeKind.WARNING : BadgeKind.SUCCESS);
+            }
             reload();
         }
     }
@@ -123,8 +128,7 @@ public class UsersScreen extends BaseScreen {
         FormField fEmail = new FormField("Email", email);
         FormField fUid = new FormField("University ID", uid);
         FormField fRole = new FormField("Role", role, role.getValue().bookingLimit());
-        role.setOnAction(e -> { /* hint text is static in the demo */ });
-        VBox content = new VBox(12, fName, fEmail, fUid, fRole);
+                VBox content = new VBox(12, fName, fEmail, fUid, fRole);
         boolean saved = ModalDialog.form(ctx, editing ? "Edit user" : "Add user", content, editing ? "Save changes" : "Add user", () -> {
             boolean ok = fName.require(!name.getText().isBlank(), "Name is required.");
             ok &= fEmail.require(email.getText().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"), "Enter a valid email address.");
@@ -135,11 +139,13 @@ public class UsersScreen extends BaseScreen {
             if (editing) {
                 UserItem updated = new UserItem(existing.id(), existing.universityId(), name.getText().trim(),
                         email.getText().trim(), existing.phone(), role.getValue(), existing.status(), existing.trainings());
-                store().updateUser(updated);
-                toast("User updated.");
+                if (succeeded(store().updateUser(updated))) {
+                    toast("User updated.");
+                }
             } else {
-                store().addUser(name.getText().trim(), email.getText().trim(), uid.getText().trim(), role.getValue());
-                toast("User added.");
+                if (succeeded(store().addUser(name.getText().trim(), email.getText().trim(), uid.getText().trim(), role.getValue()))) {
+                    toast("User added. Initial password: " + com.campushub.presentation.data.CampusRepository.DEFAULT_PASSWORD);
+                }
             }
             reload();
         }

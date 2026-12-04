@@ -1,4 +1,4 @@
-package com.campushub.presentation.demo;
+package com.campushub.presentation.viewmodel;
 
 import com.campushub.presentation.components.BadgeKind;
 import com.campushub.presentation.components.Badged;

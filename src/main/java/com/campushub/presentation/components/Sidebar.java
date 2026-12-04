@@ -1,6 +1,6 @@
 package com.campushub.presentation.components;
 
-import com.campushub.presentation.demo.UserItem;
+import com.campushub.presentation.viewmodel.UserItem;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.NavGroup;
 import com.campushub.presentation.navigation.ScreenId;
@@ -18,7 +18,7 @@ import javafx.scene.layout.VBox;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** Left navigation. Entries are filtered by the active demo role and highlight the current module. */
+/** Left navigation. Entries are filtered by the signed-in user's role and highlight the current module. */
 public class Sidebar extends VBox {
 
     private final AppContext ctx;
@@ -104,6 +104,9 @@ public class Sidebar extends VBox {
     private void buildFooter() {
         footer.getChildren().clear();
         UserItem user = ctx.currentUser();
+        if (user == null) {
+            return;
+        }
         Label name = new Label(user.name());
         name.getStyleClass().add("emphasis");
         Label role = new Label(user.role().label());
@@ -113,11 +116,18 @@ public class Sidebar extends VBox {
         HBox profile = new HBox(10, new Avatar(user.initials(), 38), texts);
         profile.setAlignment(Pos.CENTER_LEFT);
 
-        Button logout = Buttons.secondary("Log out", "log-out", ctx::logout);
+        Button logout = Buttons.secondary("Log out", "log-out", this::confirmLogout);
         logout.setMaxWidth(Double.MAX_VALUE);
         Region gap = new Region();
         gap.setMinHeight(2);
         footer.getChildren().addAll(profile, logout);
+    }
+
+    /** Asks before signing out so a mis-click does not end the session. */
+    private void confirmLogout() {
+        if (ModalDialog.confirm(ctx, "Log out?", "You will be returned to the login screen.", "Log out", false)) {
+            ctx.logout();
+        }
     }
 
     private void highlight(ScreenId current) {

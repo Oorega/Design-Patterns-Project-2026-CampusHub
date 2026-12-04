@@ -7,7 +7,10 @@ import java.sql.Statement;
 
 public class DatabaseConnection {
 
-    private static final String DB_URL = "jdbc:sqlite:campushub.db";
+    /** Database file; override with {@code -Dcampushub.db=path} (used by tests to get an isolated database). */
+    private static String dbUrl() {
+        return "jdbc:sqlite:" + System.getProperty("campushub.db", "campushub.db");
+    }
 
     private static DatabaseConnection instance;
 
@@ -22,7 +25,7 @@ public class DatabaseConnection {
 
     public Connection getConnection() throws SQLException {
 
-        Connection connection = DriverManager.getConnection(DB_URL);
+        Connection connection = DriverManager.getConnection(dbUrl());
 
         try (Statement statement = connection.createStatement()) {
             statement.execute("PRAGMA foreign_keys = ON");

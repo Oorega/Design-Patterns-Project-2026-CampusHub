@@ -1,7 +1,7 @@
 package com.campushub.presentation.components;
 
-import com.campushub.presentation.demo.ResourceItem;
-import com.campushub.presentation.demo.SlotAvailability;
+import com.campushub.presentation.viewmodel.ResourceItem;
+import com.campushub.presentation.viewmodel.SlotAvailability;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -58,7 +58,7 @@ public class ResourceCard extends VBox {
         Button details = Buttons.secondary("Details", null, onDetails);
         Button reserve = Buttons.primary("Reserve", "calendar", onReserve);
         reserve.setDisable(availability == SlotAvailability.MAINTENANCE || availability == SlotAvailability.CLOSED
-                || (availability == null && r.status() == com.campushub.presentation.demo.ResourceStatus.MAINTENANCE));
+                || (availability == null && r.status() == com.campushub.presentation.viewmodel.ResourceStatus.MAINTENANCE));
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
         HBox actions = new HBox(8, details, reserve);

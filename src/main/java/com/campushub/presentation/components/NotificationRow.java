@@ -1,6 +1,6 @@
 package com.campushub.presentation.components;
 
-import com.campushub.presentation.demo.NotificationItem;
+import com.campushub.presentation.viewmodel.NotificationItem;
 import com.campushub.presentation.util.Formats;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;

@@ -8,8 +8,8 @@ import com.campushub.presentation.components.ModalDialog;
 import com.campushub.presentation.components.PageHeader;
 import com.campushub.presentation.components.StatCard;
 import com.campushub.presentation.components.StatusBadge;
-import com.campushub.presentation.demo.ReservationItem;
-import com.campushub.presentation.demo.ReservationStatus;
+import com.campushub.presentation.viewmodel.ReservationItem;
+import com.campushub.presentation.viewmodel.ReservationStatus;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import com.campushub.presentation.util.Formats;
@@ -66,15 +66,19 @@ public class CheckInScreen extends BaseScreen {
                     boolean open = !r.isCheckedIn() && !r.noShow() && r.status().isActive();
                     if (open && !r.date().isAfter(LocalDate.now())) {
                         buttons.add(Buttons.small(Buttons.primary("Check in", "log-in", () -> {
-                            store().checkIn(r.id());
-                            toast(r.requesterName() + " checked in.");
+                            if (ModalDialog.confirm(ctx, "Check in?", "Check in " + r.requesterName() + " for "
+                                    + r.resourceName() + "?", "Check in", false)
+                                    && succeeded(store().checkIn(r.id()))) {
+                                toast(r.requesterName() + " checked in.");
+                            }
                             reload();
                         })));
                         buttons.add(Buttons.small(Buttons.dangerOutline("No-show", "alert", () -> {
                             if (ModalDialog.confirm(ctx, "Record no-show?", r.requesterName() + " did not arrive for "
                                     + r.resourceName() + ". The reservation will be released.", "Record no-show", true)) {
-                                store().markNoShow(r.id());
-                                toast("No-show recorded. The slot was released.", BadgeKind.WARNING);
+                                if (succeeded(store().markNoShow(r.id()))) {
+                                    toast("No-show recorded. The slot was released.", BadgeKind.WARNING);
+                                }
                                 reload();
                             }
                         })));

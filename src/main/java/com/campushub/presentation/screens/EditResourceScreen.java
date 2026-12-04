@@ -7,9 +7,9 @@ import com.campushub.presentation.components.Card;
 import com.campushub.presentation.components.FormField;
 import com.campushub.presentation.components.Layouts;
 import com.campushub.presentation.components.PageHeader;
-import com.campushub.presentation.demo.ResourceItem;
-import com.campushub.presentation.demo.ResourceStatus;
-import com.campushub.presentation.demo.ResourceType;
+import com.campushub.presentation.viewmodel.ResourceItem;
+import com.campushub.presentation.viewmodel.ResourceStatus;
+import com.campushub.presentation.viewmodel.ResourceType;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import javafx.scene.control.CheckBox;
@@ -128,7 +128,7 @@ public class EditResourceScreen extends BaseScreen {
 
         VBox main = new VBox(20, basics, features);
         VBox side = new VBox(20, hours, maintenance,
-                new Banner("Changes are stored in memory only for this demonstration.", BadgeKind.INFO, "info"));
+                new Banner("Changes are saved to the CampusHub database.", BadgeKind.INFO, "info"));
         getChildren().add(Layouts.mainAndSide(main, side, 360));
 
         var save = Buttons.primary(editing ? "Save changes" : "Create resource", "check", () -> {
@@ -150,7 +150,7 @@ public class EditResourceScreen extends BaseScreen {
             Arrays.stream(otherFeatures.getText().split(",")).map(String::trim).filter(s -> !s.isEmpty())
                     .forEach(featureList::add);
             boolean inMaintenance = from.getValue() != null && !from.getValue().isAfter(java.time.LocalDate.now())
-                    && !to.getValue().isBefore(java.time.LocalDate.now());
+                    && to.getValue() != null && !to.getValue().isBefore(java.time.LocalDate.now());
             ResourceItem item = new ResourceItem(editing ? existing.id() : "new", name.getText().trim(), type.getValue(),
                     building.getValue().trim(), location.getText().trim(), capacity.getValue(),
                     description.getText().trim(), List.copyOf(featureList), accessible.isSelected(),
@@ -160,13 +160,10 @@ public class EditResourceScreen extends BaseScreen {
                     inMaintenance ? ResourceStatus.MAINTENANCE : (editing ? existing.status() == ResourceStatus.MAINTENANCE
                             ? ResourceStatus.AVAILABLE : existing.status() : ResourceStatus.AVAILABLE),
                     from.getValue(), to.getValue(), note.getText().trim());
-            if (editing) {
-                store().updateResource(item);
-                toast("“" + item.name() + "” was updated.");
-            } else {
-                store().addResource(item);
-                toast("“" + item.name() + "” was added to the catalog.");
+            if (!succeeded(store().saveResource(item))) {
+                return;
             }
+            toast(editing ? "“" + item.name() + "” was updated." : "“" + item.name() + "” was added to the catalog.");
             navigate(ScreenId.MANAGE_RESOURCES);
         });
         var cancel = Buttons.secondary("Cancel", null, () -> navigate(ScreenId.MANAGE_RESOURCES));

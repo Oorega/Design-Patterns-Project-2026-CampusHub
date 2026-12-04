@@ -9,8 +9,8 @@ import com.campushub.presentation.components.ModalDialog;
 import com.campushub.presentation.components.PageHeader;
 import com.campushub.presentation.components.SearchField;
 import com.campushub.presentation.components.StatusBadge;
-import com.campushub.presentation.demo.ResourceItem;
-import com.campushub.presentation.demo.ResourceType;
+import com.campushub.presentation.viewmodel.ResourceItem;
+import com.campushub.presentation.viewmodel.ResourceType;
 import com.campushub.presentation.navigation.AppContext;
 import com.campushub.presentation.navigation.ScreenId;
 import com.campushub.presentation.util.ResourceFilter;
@@ -81,11 +81,12 @@ public class ManageResourcesScreen extends BaseScreen {
 
     private void delete(ResourceItem r) {
         if (ModalDialog.confirm(ctx, "Delete resource?",
-                "“" + r.name() + "” will be removed from the catalog. Existing reservations are not affected in this demo.",
+                "“" + r.name() + "” will be removed from the catalog. Resources that already have reservations cannot be deleted.",
                 "Delete", true)) {
-            store().deleteResource(r.id());
+            if (succeeded(store().deleteResource(r.id()))) {
+                toast("“" + r.name() + "” was deleted.", BadgeKind.DANGER);
+            }
             reload();
-            toast("“" + r.name() + "” was deleted.", BadgeKind.DANGER);
         }
     }
 }
