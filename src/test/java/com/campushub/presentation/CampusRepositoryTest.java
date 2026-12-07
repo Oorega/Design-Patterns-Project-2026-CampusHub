@@ -97,12 +97,12 @@ class CampusRepositoryTest {
     void bookingRulesAreEnforced() {
         UserItem student = users.get("Nour Hassan");
         ResourceItem room = resources.get("Study Room A1");
-        assertTrue(repo.createReservation(student, room, day, LocalTime.of(10, 0), LocalTime.of(14, 0), "x", 2, "").error().contains("limited"));
+        assertTrue(repo.createReservation(student, room, day, LocalTime.of(10, 0), LocalTime.of(14, 0), "x", 2, "").error().contains("time limit"));
         assertTrue(repo.createReservation(student, room, day, LocalTime.of(10, 0), LocalTime.of(11, 0), "x", 99, "").error().contains("Capacity"));
         assertTrue(repo.createReservation(student, room, day, LocalTime.of(6, 0), LocalTime.of(7, 0), "x", 1, "").error().contains("open"));
         assertTrue(repo.createReservation(student, resources.get("Electronics Lab"), day, LocalTime.of(10, 0), LocalTime.of(11, 0), "x", 1, "").error().contains("maintenance"));
         assertTrue(repo.createReservation(student, room, LocalDate.now().minusDays(1), LocalTime.of(10, 0), LocalTime.of(11, 0), "x", 1, "").error().contains("past"));
-        assertTrue(repo.createReservation(student, resources.get("Chemistry Lab 2"), day, LocalTime.of(10, 0), LocalTime.of(11, 0), "x", 2, "").error().contains("Safety"));
+        assertTrue(repo.createReservation(student, resources.get("Chemistry Lab 2"), day, LocalTime.of(10, 0), LocalTime.of(11, 0), "x", 2, "").error().contains("safety training"));
     }
 
     @Test
@@ -162,13 +162,31 @@ class CampusRepositoryTest {
         UserItem staff = users.get("Karim Adel");
         var a = repo.createReservation(staff, resources.get("Meeting Room M1"), day, LocalTime.of(9, 0), LocalTime.of(10, 0), "A", 3, "");
         var b = repo.createReservation(staff, resources.get("Meeting Room M4"), day, LocalTime.of(9, 0), LocalTime.of(10, 0), "B", 3, "");
-        assertTrue(repo.checkIn(a.value().id()).isOk());
-        assertFalse(repo.checkIn(a.value().id()).isOk());
+        var start = day.atTime(9, 0);
+        assertFalse(repo.checkIn(a.value().id(), start.minusMinutes(11)).isOk(), "too early");
+        assertFalse(repo.checkIn(a.value().id(), start.plusMinutes(16)).isOk(), "window closed");
+        assertTrue(repo.checkIn(a.value().id(), start.minusMinutes(10)).isOk());
+        assertFalse(repo.checkIn(a.value().id(), start).isOk(), "second check-in refused");
         assertTrue(find(a.value().id()).isCheckedIn());
-        assertTrue(repo.markNoShow(b.value().id()).isOk());
+        assertFalse(repo.markNoShow(b.value().id(), start.plusMinutes(14)).isOk(), "grace period not over");
+        assertTrue(repo.markNoShow(b.value().id(), start.plusMinutes(15)).isOk());
         assertEquals(ReservationStatus.EXPIRED, find(b.value().id()).status());
         assertTrue(find(b.value().id()).noShow());
-        assertFalse(repo.markNoShow(a.value().id()).isOk(), "checked-in reservations cannot be no-shows");
+        assertFalse(repo.markNoShow(a.value().id(), start.plusHours(1)).isOk(), "checked-in reservations cannot be no-shows");
+    }
+
+    @Test
+    void waitlistOffersSkipUsersWithoutRequiredTraining() {
+        ResourceItem lab = resources.get("Physics Lab 1");
+        UserItem faculty = users.get("Dr. Layla Mansour");
+        var booking = repo.createReservation(faculty, lab, day, LocalTime.of(10, 0), LocalTime.of(12, 0), "x", 5, "");
+        UserItem untrained = users.get("Nour Hassan");
+        UserItem trained = users.get("Omar Khaled");
+        repo.joinWaitlist(untrained.id(), lab, day, LocalTime.of(10, 0), LocalTime.of(12, 0));
+        repo.joinWaitlist(trained.id(), lab, day, LocalTime.of(10, 0), LocalTime.of(12, 0));
+        repo.cancelReservation(booking.value().id(), "x");
+        assertTrue(repo.loadNotifications(untrained.id()).stream().noneMatch(n -> n.category() == NotificationCategory.WAITLIST && n.title().contains("available")));
+        assertTrue(repo.loadNotifications(trained.id()).stream().anyMatch(n -> n.title().contains("available")));
     }
 
     @Test
