@@ -1,4 +1,3 @@
-
 package com.campushub.database.dao;
 
 import com.campushub.database.DatabaseConnection;
@@ -43,7 +42,6 @@ public class WaitlistDAO {
         return -1;
     }
 
-    //the get methods
     public WaitlistEntry getWaitlistEntryById(int waitlistId)
             throws SQLException {
 
@@ -180,6 +178,38 @@ public class WaitlistDAO {
         return null;
     }
 
+    public List<WaitlistEntry> getWaitingOverlapping(int resourceId,
+                                                     LocalDateTime startTime,
+                                                     LocalDateTime endTime)
+            throws SQLException {
+
+        List<WaitlistEntry> entries = new ArrayList<>();
+
+        String sql = """
+                SELECT * FROM waitlists
+                WHERE resource_id = ?
+                  AND status = 'WAITING'
+                  AND start_time < ?
+                  AND end_time > ?
+                ORDER BY waitlist_id
+                """;
+
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, resourceId);
+            statement.setString(2, endTime.toString());
+            statement.setString(3, startTime.toString());
+
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    entries.add(mapWaitlistEntry(result));
+                }
+            }
+        }
+
+        return entries;
+    }
 
     public boolean updateWaitlistStatus(int waitlistId, String status)
             throws SQLException {
@@ -203,7 +233,6 @@ public class WaitlistDAO {
     public boolean cancelWaitlistEntry(int waitlistId) throws SQLException {
         return updateWaitlistStatus(waitlistId, "CANCELLED");
     }
-
 
     private WaitlistEntry mapWaitlistEntry(ResultSet result)
             throws SQLException {

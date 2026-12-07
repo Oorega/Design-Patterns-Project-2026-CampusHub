@@ -6,13 +6,9 @@ import com.campushub.database.model.Reservation;
 import java.sql.SQLException;
 
 public class WaitlistPromotionObserver implements ReservationObserver {
-    private final WaitlistService waitlistService;
-    private final ReservationDAO reservationDAO;
 
-    public WaitlistPromotionObserver(WaitlistService waitlistService, ReservationDAO reservationDAO) {
-        this.waitlistService = waitlistService;
-        this.reservationDAO = reservationDAO;
-    }
+    private final WaitlistService waitlistService = new WaitlistService();
+    private final ReservationDAO reservationDAO = new ReservationDAO();
 
     @Override
     public void onEvent(ReservationEvent event) {

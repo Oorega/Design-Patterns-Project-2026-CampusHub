@@ -1,34 +1,27 @@
 package com.campushub.approval;
 
-import com.campushub.database.model.Reservation;
-import java.time.Duration;
-
 public class ApprovalContext {
-    private final Reservation reservation;
-    private final int userId;
-    private final int resourceId;
-    private final boolean lab;
-    private final boolean requiresAdminApproval;
+    private final double durationHours;
     private final int maxHoursForRole;
+    private final boolean trainingRequired;
+    private final boolean trainingValid;
+    private final boolean safetyReviewNeeded;
+    private final boolean adminApprovalNeeded;
 
-    public ApprovalContext(Reservation reservation, int userId, int resourceId,
-                           boolean lab, boolean requiresAdminApproval, int maxHoursForRole) {
-        this.reservation = reservation;
-        this.userId = userId;
-        this.resourceId = resourceId;
-        this.lab = lab;
-        this.requiresAdminApproval = requiresAdminApproval;
+    public ApprovalContext(double durationHours, int maxHoursForRole, boolean trainingRequired,
+                           boolean trainingValid, boolean safetyReviewNeeded, boolean adminApprovalNeeded) {
+        this.durationHours = durationHours;
         this.maxHoursForRole = maxHoursForRole;
+        this.trainingRequired = trainingRequired;
+        this.trainingValid = trainingValid;
+        this.safetyReviewNeeded = safetyReviewNeeded;
+        this.adminApprovalNeeded = adminApprovalNeeded;
     }
 
-    public Reservation getReservation() { return reservation; }
-    public int getUserId() { return userId; }
-    public int getResourceId() { return resourceId; }
-    public boolean isLab() { return lab; }
-    public boolean requiresAdminApproval() { return requiresAdminApproval; }
+    public double getDurationHours() { return durationHours; }
     public int getMaxHoursForRole() { return maxHoursForRole; }
-
-    public long getDurationHours() {
-        return Duration.between(reservation.getStartTime(), reservation.getEndTime()).toHours();
-    }
+    public boolean isTrainingRequired() { return trainingRequired; }
+    public boolean isTrainingValid() { return trainingValid; }
+    public boolean isSafetyReviewNeeded() { return safetyReviewNeeded; }
+    public boolean isAdminApprovalNeeded() { return adminApprovalNeeded; }
 }
