@@ -1,9 +1,15 @@
 package com.campushub.presentation.data;
 
+import com.campushub.approval.ApprovalContext;
+import com.campushub.approval.ApprovalPlan;
+import com.campushub.approval.ApprovalPlanner;
 import com.campushub.database.DatabaseConnection;
 import com.campushub.presentation.components.BadgeKind;
 import com.campushub.presentation.viewmodel.*;
 import com.campushub.services.PasswordHasher;
+import com.campushub.waitlist.EventType;
+import com.campushub.waitlist.ReservationEvent;
+import com.campushub.waitlist.ReservationEventPublisher;
 
 import java.sql.*;
 import java.time.LocalDate;
@@ -11,17 +17,23 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 
-/**
- * All database access for the GUI. Reads map rows to the view-model records; writes run inside one transaction so a
- * reservation, its resource link, approval request and notification are stored together or not at all.
- * Business rules (opening hours, maintenance, conflicts, booking limits, safety training) are enforced here, not in
- * the screens.
- */
 public final class CampusRepository {
 
     public static final String DEFAULT_PASSWORD = "campus123";
     private static final int LAB_BUFFER_MINUTES = 15;
     private static final String SAFETY_TRAINING = "Laboratory Safety";
+
+    private final List<ReservationEvent> pendingEvents = new ArrayList<>();
+    private final ReservationEventPublisher publisher = ReservationEventPublisher.getInstance();
+    private final ApprovalPlanner approvalPlanner = new ApprovalPlanner();
+
+    private void flushEvents() {
+        List<ReservationEvent> toSend = new ArrayList<>(pendingEvents);
+        pendingEvents.clear();
+        for (ReservationEvent e : toSend) {
+            publisher.publish(e);
+        }
+    }
 
     @FunctionalInterface
     private interface Work<T> {
@@ -45,10 +57,17 @@ public final class CampusRepository {
     }
 
     private <T> Result<T> attempt(Work<Result<T>> work) {
+        pendingEvents.clear();
         try {
             Result<T> r = tx(work);
+            if (r.isOk()) {
+                flushEvents();
+            } else {
+                pendingEvents.clear();
+            }
             return r;
         } catch (DataException e) {
+            pendingEvents.clear();
             String m = e.getMessage() == null ? "Database error" : e.getMessage();
             if (m.contains("UNIQUE")) {
                 return Result.fail("That email or university ID is already in use.");
@@ -62,8 +81,6 @@ public final class CampusRepository {
             super(cause.getMessage(), cause);
         }
     }
-
-    // ------------------------------------------------------------------ users / auth
 
     public Optional<UserItem> authenticate(String idOrEmail, String password) {
         return tx(c -> {
@@ -152,7 +169,6 @@ public final class CampusRepository {
             try {
                 return Role.valueOf(ext);
             } catch (IllegalArgumentException ignored) {
-                // fall through to the user_type column
             }
         }
         return switch (userType == null ? "" : userType) {
@@ -241,8 +257,6 @@ public final class CampusRepository {
         }
     }
 
-    // ------------------------------------------------------------------ resources
-
     public List<ResourceItem> loadResources() {
         return tx(c -> {
             Map<Integer, List<String>> features = new HashMap<>();
@@ -317,7 +331,6 @@ public final class CampusRepository {
             try {
                 return ResourceType.valueOf(category);
             } catch (IllegalArgumentException ignored) {
-                // use the free-text room type below
             }
         }
         if (equipment) {
@@ -471,9 +484,6 @@ public final class CampusRepository {
         }
     }
 
-    // ------------------------------------------------------------------ availability
-
-    /** Real state of one hour: maintenance, closed, booked (existing reservation) or available. */
     public SlotAvailability slot(ResourceItem resource, LocalDate date, int hour) {
         if (isUnderMaintenance(resource, date)) {
             return SlotAvailability.MAINTENANCE;
@@ -496,7 +506,6 @@ public final class CampusRepository {
                 : SlotAvailability.AVAILABLE;
     }
 
-    /** One query for all 24 hours of a day (used by the availability grid). */
     public Map<Integer, SlotAvailability> day(ResourceItem resource, LocalDate date) {
         Map<Integer, SlotAvailability> map = new LinkedHashMap<>();
         for (int h = 0; h < 24; h++) {
@@ -530,8 +539,6 @@ public final class CampusRepository {
         }
         return false;
     }
-
-    // ------------------------------------------------------------------ reservations
 
     public List<ReservationItem> loadReservations(Map<String, ResourceItem> resources) {
         return tx(c -> {
@@ -589,7 +596,17 @@ public final class CampusRepository {
             if (problem != null) {
                 return Result.<ReservationItem>fail(problem);
             }
-            boolean approval = resource.requiresApproval();
+            ApprovalPlan plan = approvalPlanner.plan(new ApprovalContext(
+                    java.time.Duration.between(start, end).toMinutes() / 60.0,
+                    user.role().maxHours(),
+                    resource.requiresSafetyTraining(),
+                    user.hasValidTraining(SAFETY_TRAINING),
+                    resource.requiresApproval() && resource.requiresSafetyTraining(),
+                    resource.requiresApproval()));
+            if (plan.isRejected()) {
+                return Result.<ReservationItem>fail(plan.getRejection());
+            }
+            boolean approval = plan.needsApproval();
             int id;
             try (PreparedStatement ps = c.prepareStatement(
                     "INSERT INTO reservations (user_id,start_time,end_time,purpose,status) VALUES (?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
@@ -623,8 +640,7 @@ public final class CampusRepository {
                         approvalId = rs.getInt(1);
                     }
                 }
-                int steps = resource.requiresSafetyTraining() ? 2 : 1;
-                for (int s = 1; s <= steps; s++) {
+                for (int s = 1; s <= plan.getSteps().size(); s++) {
                     exec(c, "INSERT INTO approval_steps (approval_id,step_order) VALUES (?,?)", approvalId, s);
                 }
                 history(c, approvalId, "Request submitted by " + user.name());
@@ -644,7 +660,6 @@ public final class CampusRepository {
         });
     }
 
-    /** Rules shared by create and modify. Returns a message, or null when the booking is allowed. */
     private String validate(Connection c, UserItem user, ResourceItem resource, LocalDate date, LocalTime start, LocalTime end,
                             int attendees, Integer ignoreReservation) throws SQLException {
         if (user.status() != UserStatus.ACTIVE) {
@@ -728,10 +743,10 @@ public final class CampusRepository {
             exec(c, "UPDATE reservations SET status='CANCELLED' WHERE reservation_id=?", rid);
             exec(c, "UPDATE approval_requests SET status='REJECTED' WHERE reservation_id=? AND status='PENDING'", rid);
             ReservationInfo info = info(c, rid);
-            notify(c, info.userId, "Reservation cancelled", info.resourceName + " on " + info.start.toLocalDate() + " was cancelled.",
-                    NotificationCategory.RESERVATION);
             activity(c, actorName + " cancelled " + info.resourceName, "x-circle", BadgeKind.DANGER);
-            promoteWaitlist(c, info);
+            pendingEvents.add(new ReservationEvent(EventType.RESERVATION_CANCELLED, rid, info.resourceId, info.userId,
+                    info.resourceName + " on " + info.start.toLocalDate() + " was cancelled."));
+            pendingEvents.add(new ReservationEvent(EventType.SLOT_RELEASED, rid, info.resourceId, info.userId, "Slot released."));
             return Result.ok(true);
         });
     }
@@ -768,15 +783,14 @@ public final class CampusRepository {
             exec(c, "UPDATE check_ins SET checked_in=0, attendance_status='NO_SHOW' WHERE reservation_id=?", rid);
             exec(c, "UPDATE reservations SET status='CANCELLED' WHERE reservation_id=?", rid);
             ReservationInfo info = info(c, rid);
-            notify(c, info.userId, "No-show recorded", "You did not check in to " + info.resourceName + ". The slot was released.",
-                    NotificationCategory.CHECK_IN);
             activity(c, "No-show recorded for " + info.userName, "alert", BadgeKind.WARNING);
-            promoteWaitlist(c, info);
+            pendingEvents.add(new ReservationEvent(EventType.NO_SHOW, rid, info.resourceId, info.userId,
+                    "You did not check in to " + info.resourceName + ". The slot was released."));
+            pendingEvents.add(new ReservationEvent(EventType.SLOT_RELEASED, rid, info.resourceId, info.userId, "Slot released."));
             return Result.ok(true);
         });
     }
 
-    /** Reservations that ended: checked-in ones become COMPLETED, unanswered requests are cancelled. */
     public void sweepFinished() {
         tx(c -> {
             String now = LocalDateTime.now().withNano(0).toString();
@@ -802,8 +816,6 @@ public final class CampusRepository {
             }
         }
     }
-
-    // ------------------------------------------------------------------ approvals
 
     public List<ApprovalItem> loadApprovals(Map<String, ResourceItem> resources, Map<String, UserItem> users, Map<String, ReservationItem> reservations) {
         return tx(c -> {
@@ -886,11 +898,11 @@ public final class CampusRepository {
                     ps.setString(4, note);
                     ps.executeUpdate();
                 }
-                notify(c, info.userId, approved ? "Reservation approved" : "Reservation rejected",
-                        info.resourceName + (approved ? " was approved." : " was rejected." + (note == null || note.isBlank() ? "" : " Reason: " + note)),
-                        NotificationCategory.APPROVAL);
+                pendingEvents.add(new ReservationEvent(approved ? EventType.APPROVED : EventType.REJECTED, reservationId,
+                        info.resourceId, info.userId,
+                        info.resourceName + (approved ? " was approved." : " was rejected." + (note == null || note.isBlank() ? "" : " Reason: " + note))));
                 if (!approved) {
-                    promoteWaitlist(c, info);
+                    pendingEvents.add(new ReservationEvent(EventType.SLOT_RELEASED, reservationId, info.resourceId, info.userId, "Slot released."));
                 }
             }
             activity(c, info.resourceName + " request " + (approved ? "approved" : "rejected") + " by " + actor,
@@ -898,8 +910,6 @@ public final class CampusRepository {
             return Result.ok(true);
         });
     }
-
-    // ------------------------------------------------------------------ waitlist
 
     public List<WaitlistItem> loadWaitlist(String userId, Map<String, ResourceItem> resources) {
         return tx(c -> {
@@ -959,26 +969,6 @@ public final class CampusRepository {
         });
     }
 
-    /** First person in the queue for an overlapping slot is told that it is free again. */
-    private void promoteWaitlist(Connection c, ReservationInfo freed) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement(
-                "SELECT waitlist_id, user_id FROM waitlists WHERE resource_id=? AND status='WAITING' AND start_time<? AND end_time>? "
-                        + "ORDER BY waitlist_id LIMIT 1")) {
-            ps.setInt(1, freed.resourceId);
-            ps.setString(2, freed.end.toString());
-            ps.setString(3, freed.start.toString());
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    exec(c, "UPDATE waitlists SET status='NOTIFIED' WHERE waitlist_id=?", rs.getInt(1));
-                    notify(c, rs.getInt(2), "A waitlisted slot is available", freed.resourceName + " on " + freed.start.toLocalDate()
-                            + " is free again. Reserve it before someone else does.", NotificationCategory.WAITLIST);
-                }
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------ notifications / activity
-
     public List<NotificationItem> loadNotifications(String userId) {
         return tx(c -> {
             List<NotificationItem> list = new ArrayList<>();
@@ -1029,8 +1019,6 @@ public final class CampusRepository {
             return list;
         });
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private List<Integer> managerIds(Connection c) throws SQLException {
         List<Integer> ids = new ArrayList<>();
