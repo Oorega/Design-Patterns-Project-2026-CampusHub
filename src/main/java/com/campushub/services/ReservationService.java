@@ -1,6 +1,7 @@
 package com.campushub.services;
 
 import com.campushub.database.dao.ReservationDAO;
+import com.campushub.database.dao.ReservationResourceDAO;
 import com.campushub.database.model.Reservation;
 import com.campushub.reservation.strategies.ConflictCheckStrategy;
 import com.campushub.reservation.strategies.StandardConflictStrategy;
@@ -12,6 +13,7 @@ import java.util.List;
 public class ReservationService {
 
     private final ReservationDAO reservationDAO;
+    private final ReservationResourceDAO reservationResourceDAO = new ReservationResourceDAO();
     private ConflictCheckStrategy conflictStrategy;
 
     public ReservationService() {
@@ -43,6 +45,7 @@ public class ReservationService {
             int id = reservationDAO.addReservation(userId, startTime, endTime, purpose, "PENDING");
             
             if (id != -1) {
+                reservationResourceDAO.addResourceToReservation(id, resourceId);
                 newRes.setReservationId(id);
                 System.out.println("Reservation created! ID: " + id + " Status: " + newRes.getStatus());
                 return true;
