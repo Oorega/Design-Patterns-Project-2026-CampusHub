@@ -1,6 +1,5 @@
 package com.campushub.booking;
 
-import java.awt.image.Kernel;
 import java.time.LocalDateTime;
 
 public class ReservationRequest {
@@ -33,3 +32,5 @@ public class ReservationRequest {
         return java.time.Duration.between(startTime, endTime).toMinutes() / 60.0;
     }
 }
+
+

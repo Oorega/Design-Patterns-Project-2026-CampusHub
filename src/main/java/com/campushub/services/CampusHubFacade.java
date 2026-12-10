@@ -13,6 +13,8 @@ import com.campushub.booking.ReservationDirector;
 import com.campushub.booking.ReservationRequest;
 import com.campushub.booking.StudySessionBuilder;
 import com.campushub.database.DatabaseConnection;
+import com.campushub.database.dao.ApprovalRequestDAO;
+import com.campushub.database.dao.ApprovalStepDAO;
 import com.campushub.database.dao.PrerequisiteDAO;
 import com.campushub.database.dao.ReservationDAO;
 import com.campushub.database.dao.ReservationResourceDAO;
@@ -59,21 +61,44 @@ public class CampusHubFacade {
     private final PrerequisiteDAO prerequisiteDAO = new PrerequisiteDAO();
     private final UserPrerequisiteDAO userPrereqDAO = new UserPrerequisiteDAO();
     private final WaitlistDAO waitlistDAO = new WaitlistDAO();
+    private final ApprovalRequestDAO approvalRequestDAO = new ApprovalRequestDAO();
+    private final ApprovalStepDAO approvalStepDAO = new ApprovalStepDAO();
 
     public CampusHubFacade() {
         WaitlistModule.init();
     }
 
+    /**
+     * Books any resource. The Factory Method creator and the Builder are chosen from the resource's own category
+     * (resource_ext), so the caller cannot skip a laboratory's review by asking for the wrong kind of booking.
+     * Pass {@code null} for {@code end} or {@code purpose} to use the builder's default duration / purpose.
+     */
+    public String book(User user, int resourceId, LocalDateTime start, LocalDateTime end, String purpose) {
+        try {
+            String category = categoryOf(resourceId);
+            switch (category) {
+                case "LABORATORY":
+                    return reserve(user, resourceId, start, end, purpose, new LaboratoryCreator(), new LabSessionBuilder());
+                case "EQUIPMENT":
+                    return reserve(user, resourceId, start, end, purpose, new EquipmentCreator(), new EquipmentLoanBuilder());
+                default:
+                    return reserve(user, resourceId, start, end, purpose, new StudyRoomCreator(), new StudySessionBuilder());
+            }
+        } catch (SQLException e) {
+            return "Database error: " + e.getMessage();
+        }
+    }
+
     public String bookStudyRoom(User user, int resourceId, LocalDateTime start) {
-        return reserve(user, resourceId, start, new StudyRoomCreator(), new StudySessionBuilder());
+        return book(user, resourceId, start, null, null);
     }
 
     public String bookLab(User user, int resourceId, LocalDateTime start) {
-        return reserve(user, resourceId, start, new LaboratoryCreator(), new LabSessionBuilder());
+        return book(user, resourceId, start, null, null);
     }
 
     public String borrowEquipment(User user, int resourceId, LocalDateTime start) {
-        return reserve(user, resourceId, start, new EquipmentCreator(), new EquipmentLoanBuilder());
+        return book(user, resourceId, start, null, null);
     }
 
     public String cancelReservation(int reservationId) {
@@ -126,7 +151,7 @@ public class CampusHubFacade {
         }
     }
 
-    private String reserve(User user, int resourceId, LocalDateTime start,
+    private String reserve(User user, int resourceId, LocalDateTime start, LocalDateTime end, String purpose,
                            ResourceCreator creator, ReservationBuilder builder) {
         try {
             Resource row = resourceDAO.getResourceById(resourceId);
@@ -139,6 +164,14 @@ public class CampusHubFacade {
             director.setBuilder(builder);
             director.constructRequest(user.getUserId(), resourceId, start);
             ReservationRequest request = director.getRequest();
+            if (end != null) request.setEndTime(end);
+            if (purpose != null && !purpose.isBlank()) request.setPurpose(purpose);
+
+            // The resource's real flags decide the reviews, not the kind of builder that was used.
+            boolean needsApproval = flag(resourceId, "requires_approval");
+            boolean needsSafety = flag(resourceId, "requires_safety");
+            request.setAdminApprovalNeeded(needsApproval);
+            request.setSafetyReviewNeeded(needsSafety && needsApproval);
 
             // Chain of Responsibility
             ApprovalPlan plan = approvalPlanner.plan(contextFor(user, request));
@@ -159,6 +192,7 @@ public class CampusHubFacade {
             // State + Observer
             Reservation saved = findSaved(user.getUserId(), resourceId, request.getStartTime());
             if (plan.needsApproval()) {
+                createApprovalRequest(saved.getReservationId(), plan);
                 return "Reservation #" + saved.getReservationId() + " is PENDING. Waiting for: " + plan.getSteps();
             }
             reservationService.approveReservation(saved);
@@ -168,6 +202,37 @@ public class CampusHubFacade {
 
         } catch (SQLException e) {
             return "Database error: " + e.getMessage();
+        }
+    }
+
+    /** Stores the approval request and one step per planned step, so managers see it in the Approvals list. */
+    private void createApprovalRequest(int reservationId, ApprovalPlan plan) throws SQLException {
+        int approvalId = approvalRequestDAO.createApprovalRequest(reservationId);
+        int order = 1;
+        for (int i = 0; i < plan.getSteps().size(); i++) {
+            approvalStepDAO.addApprovalStep(approvalId, order++, null);
+        }
+    }
+
+    private String categoryOf(int resourceId) throws SQLException {
+        String sql = "SELECT category FROM resource_ext WHERE resource_id = ?";
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, resourceId);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() && result.getString(1) != null ? result.getString(1) : "STUDY_ROOM";
+            }
+        }
+    }
+
+    private boolean flag(int resourceId, String column) throws SQLException {
+        String sql = "SELECT " + column + " FROM resource_ext WHERE resource_id = ?";
+        try (Connection connection = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, resourceId);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() && result.getInt(1) == 1;
+            }
         }
     }
 
@@ -207,3 +272,5 @@ public class CampusHubFacade {
         return reservationResourceDAO.getResourcesByReservation(reservationId).get(0).getResourceId();
     }
 }
+
+
