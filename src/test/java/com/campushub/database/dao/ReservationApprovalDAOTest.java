@@ -9,7 +9,7 @@ import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class ReservationApprovalDAOTest {
+class ReservationApprovalDAOTest extends DatabaseTestBase {
 
     @Test
     void testReservationAndApprovalDAOs() throws SQLException {

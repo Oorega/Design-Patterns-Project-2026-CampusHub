@@ -8,7 +8,7 @@ import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class ResourceDAOTest {
+class ResourceDAOTest extends DatabaseTestBase {
 
     @Test
     void testResourceDAOs() throws SQLException {

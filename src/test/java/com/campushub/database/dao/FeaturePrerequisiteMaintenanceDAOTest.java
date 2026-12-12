@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class FeaturePrerequisiteMaintenanceDAOTest {
+class FeaturePrerequisiteMaintenanceDAOTest extends DatabaseTestBase {
 
     @Test
     void testFeaturePrerequisiteAndMaintenanceDAOs() throws SQLException {

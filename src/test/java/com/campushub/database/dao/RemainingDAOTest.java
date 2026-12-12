@@ -15,7 +15,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class RemainingDAOTest {
+class RemainingDAOTest extends DatabaseTestBase {
 
     @Test
     void testRemainingDAOs() throws SQLException {

@@ -8,7 +8,7 @@ import java.sql.SQLException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class UserDAOTest {
+class UserDAOTest extends DatabaseTestBase {
 
     @Test
     void testUserDAO() throws SQLException {
