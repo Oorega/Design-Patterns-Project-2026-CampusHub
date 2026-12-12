@@ -1,104 +1,208 @@
 # CampusHub – Runnable Scenarios
 
-## Overview
+## 1. Overview
 
-CampusHub includes a runnable demonstration class, `FacadeDemo`, that demonstrates the main reservation workflows through the `CampusHubFacade`.
+This document describes the runnable scenarios used to demonstrate the CampusHub reservation system and its implemented GoF design patterns.
 
-The demo combines multiple design patterns and shows how they work together in realistic campus resource-booking scenarios.
+The main demonstration is provided by `FacadeDemo`, which uses `CampusHubFacade` to execute reservation workflows through the integrated system components.
 
-## Demo Class
+Additional automated tests verify specific pattern behavior, including Proxy access control and Singleton instance management.
 
-- **Package:** `com.campushub.scenarios`
-- **Class:** `FacadeDemo`
-- **Entry point:** `public static void main(String[] args)`
+## 2. Main Demo Class
 
-## Prerequisites
+**Class:** `com.campushub.scenarios.FacadeDemo`
 
-- Java Development Kit (JDK) compatible with the project's configured Java version.
-- Maven.
-- Project dependencies available.
-- The project database must be accessible and writable.
+**Main method:** `main(String[] args)`
 
-## Running the Demo
+The demo initializes the database, applies schema extensions, seeds sample data if the database is empty, and then executes the reservation scenarios.
 
-From the project root directory, run:
+### Prerequisites
+
+- JDK installed.
+- Maven wrapper available in the project.
+- Database initialized by the application.
+
+### How to Run
+
+Compile the project:
 
 ```powershell
 .\mvnw.cmd compile
 ```
 
-Then run `FacadeDemo.main()` from the IDE (VS Code or another Java IDE) using the project's configured classpath and dependencies.
+Then open the project in the IDE and run:
 
-The demo initializes the database, applies schema extensions, and seeds sample data if the database is empty.
+`com.campushub.scenarios.FacadeDemo.main()`
 
-## Demonstrated Scenarios
+The demo initializes the database and prepares sample data before executing the scenarios.
 
-### 1. Study Room Booking
+## 3. Demonstrated Scenarios
 
-A student books a study room for the following day at 10:00 AM.
+### Scenario 1: Study Room Booking
 
-- **Patterns demonstrated:** Factory Method, Builder, Chain of Responsibility.
-- **Expected behavior:** The booking request is processed through the facade and the relevant reservation workflow.
+**Action:** A student books a study room for the following day at 10:00 AM.
 
-### 2. Booking Conflict and Waitlist
+**Patterns involved:**
+- Factory Method
+- Builder
+- Chain of Responsibility
+- Proxy (integrated through the booking flow)
+- Facade
 
-Another student attempts to book the same study room at the same time.
+**Expected behavior:**
+- The appropriate resource creator is selected.
+- The reservation request is constructed using the corresponding builder.
+- Approval requirements are evaluated.
+- The booking is processed through the reservation proxy.
+- The facade coordinates the workflow.
 
-- **Pattern demonstrated:** Strategy.
-- **Expected behavior:** The conflicting booking is handled, and the student can join the waitlist for the requested time range.
+### Scenario 2: Booking Conflict and Waitlist
 
-### 3. Rejected Laboratory Booking
+**Action:** Another student attempts to book the same study room at the same time, then joins the waitlist.
 
-A student whose safety training has expired attempts to book a chemistry lab.
+**Patterns involved:**
+- Strategy
+- Facade
 
-- **Pattern demonstrated:** Chain of Responsibility.
-- **Expected behavior:** The booking request is rejected because the safety training is expired.
+**Expected behavior:**
+- The conflict-checking strategy detects that the time slot is already occupied.
+- The second booking is rejected because of the conflict.
+- The student can join the waitlist for the requested time slot.
 
-### 4. Laboratory Booking Requiring Approval
+### Scenario 3: Laboratory Booking with Expired Safety Training
 
-A student with valid safety training attempts to book the chemistry lab.
+**Action:** A student whose safety training has expired attempts to book a laboratory.
 
-- **Pattern demonstrated:** Chain of Responsibility.
-- **Expected behavior:** The request enters the pending state for review and approval.
+**Pattern involved:**
+- Chain of Responsibility
 
-### 5. Equipment Loan
+**Expected behavior:**
+- The eligibility handler checks the user's requirements.
+- The invalid training status causes the request to be rejected.
 
-A student requests to borrow a portable projector.
+### Scenario 4: Laboratory Booking Requiring Approval
 
-- **Patterns demonstrated:** Factory Method and Builder.
-- **Expected behavior:** The equipment-loan booking workflow is executed.
+**Action:** A user with valid safety training attempts to book a laboratory.
 
-### 6. External Calendar Export
+**Pattern involved:**
+- Chain of Responsibility
 
-The demo exports the first reservation to an external calendar.
+**Expected behavior:**
+- The eligibility check passes.
+- The approval chain evaluates the safety review and administrative approval requirements.
+- The reservation is created with a pending approval status when review is required.
 
-- **Pattern demonstrated:** Adapter.
-- **Expected behavior:** The calendar export operation is invoked through the application's calendar integration.
+### Scenario 5: Equipment Loan
 
-### 7. Cancellation and Waitlist Notification
+**Action:** A student borrows a portable projector.
 
-The first reservation is cancelled.
+**Patterns involved:**
+- Factory Method
+- Builder
+- Proxy (integrated through the booking flow)
+- Facade
 
-- **Patterns demonstrated:** State and Observer.
-- **Expected behavior:** The reservation is cancelled, the time slot is freed, and the waitlist promotion workflow is triggered.
+**Expected behavior:**
+- The equipment creator constructs the appropriate resource.
+- The equipment loan builder prepares the reservation request.
+- The facade coordinates the booking workflow.
 
-## Design Patterns Covered
+### Scenario 6: External Calendar Export
 
-| Design Pattern | Demonstrated Workflow |
-|---|---|
-| Factory Method | Study room and equipment booking |
-| Builder | Building reservation requests |
-| Strategy | Booking conflict handling |
-| Chain of Responsibility | Booking validation and approval |
-| Adapter | External calendar export |
-| State | Reservation cancellation |
-| Observer | Waitlist notification and promotion |
-| Facade | Unified access through `CampusHubFacade` |
+**Action:** The demo exports the first reservation to the external calendar service.
 
-## Notes
+**Pattern involved:**
+- Adapter
+
+**Expected behavior:**
+- `CalendarAdapter` implements the application's `CalendarExporter` interface.
+- It converts the reservation information into the format expected by `ExternalCalendarService`.
+- The external service receives the calendar entry.
+
+### Scenario 7: Cancellation and Waitlist Notification
+
+**Action:** The demo cancels the first reservation.
+
+**Patterns involved:**
+- State
+- Observer
+- Singleton
+
+**Expected behavior:**
+- The reservation's state handles the cancellation transition.
+- The facade publishes cancellation and slot-release events.
+- The registered observers receive the events.
+- The waitlist promotion observer processes the released slot and attempts to offer it to the next eligible waitlisted user.
+- The notification observer handles supported notification events.
+- The event publisher is obtained through its Singleton instance.
+
+## 4. Additional Automated Test Scenarios
+
+Some pattern behaviors are verified through JUnit tests rather than separate steps in `FacadeDemo`.
+
+### Scenario 8: Reservation Proxy Access Control
+
+**Test class:** `com.campushub.access.ReservationProxyTest`
+
+**Pattern:** Proxy
+
+**Run command:**
+
+```powershell
+.\mvnw.cmd -Dtest=ReservationProxyTest test
+```
+
+**Tested behaviors:**
+- Suspended accounts cannot make reservations.
+- Reservations with past start times are denied.
+- Student booking duration is limited to two hours.
+- Teaching assistant booking duration is limited to three hours.
+- Staff booking duration is limited to four hours.
+- Faculty booking duration is limited to six hours.
+- Role-based duration limits are returned correctly.
+- Denial messages are updated correctly.
+- Valid bookings are allowed.
+- Overlapping bookings are rejected.
+
+### Scenario 9: Reservation Event Publisher and Singleton
+
+**Test class:** `com.campushub.waitlist.ReservationEventPublisherTest`
+
+**Patterns:** Observer and Singleton
+
+**Run command:**
+
+```powershell
+.\mvnw.cmd -Dtest=ReservationEventPublisherTest test
+```
+
+**Tested behaviors:**
+- `getInstance()` returns the same publisher instance.
+- Subscribed observers receive published events.
+- Unsubscribed observers do not receive events.
+- All subscribed observers receive the published event.
+- Reservation event data is stored correctly.
+
+## 5. Design Patterns Covered
+
+| Design Pattern | Category | Demonstration / Verification |
+|---|---|---|
+| Factory Method | Creational | FacadeDemo – study room and equipment booking |
+| Builder | Creational | FacadeDemo – construction of reservation requests |
+| Adapter | Structural | FacadeDemo – external calendar export |
+| Facade | Structural | FacadeDemo – coordination through CampusHubFacade |
+| Proxy | Structural | Integrated booking flow and ReservationProxyTest |
+| Strategy | Behavioral | FacadeDemo – booking conflict detection |
+| Observer | Behavioral | FacadeDemo cancellation flow and ReservationEventPublisherTest |
+| State | Behavioral | FacadeDemo – reservation cancellation |
+| Chain of Responsibility | Behavioral | FacadeDemo – eligibility and approval checks |
+| Singleton | Creational | ReservationEventPublisherTest – shared publisher instance |
+
+## 6. Notes and Limitations
 
 - The demo uses sample users and resources identified by their seeded email addresses and resource names.
 - The requested booking date is calculated dynamically as the next day.
-- The demo assumes the first reservation has ID `1` when exporting and cancelling it.
-- Exact output may vary depending on the database state and whether sample data already exists.
-- The demo should be run against a suitable development database, not production data.
+- The demo uses reservation ID `1` for the calendar export and cancellation steps. The database should contain the expected first reservation for these steps to demonstrate the intended workflow.
+- The output depends on the current database contents and whether sample data has already been seeded.
+- The demo is intended for development and demonstration purposes, not production deployment.
+- Proxy access-control rules and Singleton instance behavior are also verified through their dedicated automated test classes.
